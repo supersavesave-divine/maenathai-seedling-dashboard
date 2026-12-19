@@ -1,0 +1,3820 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>รายงานสรุปยอดกล้าไม้ — หน่วยจัดการต้นน้ำฯ แม่นาไทร</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Prompt (Headings & Numbers) & Sarabun (Body & Tables) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js & DataLabels Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'sans-serif'],
+            display: ['Prompt', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      background-color: #f3f6f4;
+      color: #1e293b;
+      font-family: 'Sarabun', sans-serif;
+    }
+    h1, h2, h3, h4, .font-prompt {
+      font-family: 'Prompt', sans-serif;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin-slow 0.8s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation / Header (scrolls naturally with page for more mobile viewing area) -->
+  <header class="bg-gradient-to-r from-forest-900 via-forest-800 to-emerald-800 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-4">
+        <!-- Brand & Title -->
+        <div class="flex items-start sm:items-center gap-2.5 sm:gap-3">
+          <div class="p-2 sm:p-2.5 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20 shrink-0 shadow-inner">
+            <i data-lucide="trees" class="w-5 h-5 sm:w-7 sm:h-7 text-emerald-300"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-2">
+              <h1 class="text-sm sm:text-xl font-bold tracking-tight text-white leading-snug">
+                Dashboard สรุปจำนวนกล้าไม้คงเหลือ<br />
+                หน่วยจัดการต้นน้ำฯแม่นาไทร
+              </h1>
+              <span id="connection-badge" class="inline-flex items-center self-start sm:self-auto gap-1.5 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-emerald-500/20 text-emerald-100 border border-emerald-400/30 max-w-full truncate">
+                <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                <span id="connection-text" class="truncate">กำลังเชื่อมต่อ Google Sheets...</span>
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-sm text-emerald-100/85 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
+              <span>แหล่งข้อมูล: แผ่นงาน <strong class="font-semibold text-white">การดำเนินการ</strong> (เพาะ − ปลูก − แจก)</span>
+              <span class="hidden sm:inline text-emerald-300/60">•</span>
+              <span id="last-updated-text" class="text-emerald-200/90 text-[10px] sm:text-xs">อัปเดตล่าสุด: —</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full md:w-auto">
+          <button id="open-entry-modal-btn"
+                  onclick="openEntryModal()"
+                  class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-amber-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+            <span>บันทึกรายการ</span>
+          </button>
+
+          <button id="manage-species-header-btn"
+                  type="button"
+                  onclick="openSpeciesManagerModal()"
+                  class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-sky-300 hover:bg-sky-200 active:scale-[0.98] text-sky-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
+            <i data-lucide="trees" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+            <span>เพิ่ม-ลบชนิดกล้าไม้</span>
+          </button>
+
+          <button id="reload-btn"
+                  onclick="fetchSheetData(true)"
+                  class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-emerald-400 hover:bg-emerald-300 active:scale-[0.98] text-forest-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
+            <i id="reload-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+            <span>โหลดใหม่</span>
+          </button>
+
+          <a href="https://docs.google.com/spreadsheets/d/1lmDXN0g82xiGz8I330g22LflkowER_5SCQPkOOTe_Uo/edit"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all whitespace-nowrap">
+            <i data-lucide="external-link" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+            <span>เปิด Sheet</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Modal: บันทึกรายการใหม่ลงแผ่นงาน "การดำเนินการ" -->
+  <div id="entry-modal" onclick="closeEntryModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-forest-900 to-emerald-800 px-5 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-white/15">
+            <i data-lucide="file-plus-2" class="w-5 h-5 text-emerald-300"></i>
+          </div>
+          <div>
+            <h3 id="entry-modal-title" class="text-base font-bold">บันทึกรายการเคลื่อนไหวกล้าไม้</h3>
+            <p id="entry-modal-subtitle" class="text-xs text-emerald-100/85">บันทึกลงแผ่นงาน <strong class="text-white">การดำเนินการ</strong> ใน Google Sheets</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeEntryModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-emerald-100 hover:text-white transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Apps Script URL Configuration Banner -->
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200/80">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs">
+            <span id="gas-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="gas-status-label" class="font-medium text-slate-700">ยังไม่ได้ตั้งค่าลิงก์ Web App (Apps Script)</span>
+          </div>
+          <button type="button" onclick="toggleGasConfigBox()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline cursor-pointer">
+            ตั้งค่า URL
+          </button>
+        </div>
+        <div id="gas-config-box" class="hidden mt-2.5 pt-2.5 border-t border-slate-200 space-y-2">
+          <label class="block text-xs font-medium text-slate-600">วางลิงก์ Google Apps Script Web App URL (ลงท้ายด้วย /exec):</label>
+          <div class="flex gap-2">
+            <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                   class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" onclick="saveGasUrl()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+              บันทึก URL
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">ระบบจะจำค่า URL นี้ไว้ในเบราว์เซอร์ให้อัตโนมัติ (หรือนำไปวางในตัวแปร APPS_SCRIPT_URL ในไฟล์ HTML ได้เลย)</p>
+        </div>
+      </div>
+
+      <!-- Entry Form -->
+      <form id="new-entry-form" onsubmit="submitNewEntry(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="entry-row-index" value="" />
+        <input type="hidden" id="entry-year" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- วันที่ (ปฏิทิน) -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ <span class="text-rose-500">*</span></label>
+            <input id="entry-date" type="date" onchange="handleEntryDateChange()" required
+                   class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <p class="text-[11px] text-slate-400 mt-0.5">บันทึกเป็นรูปแบบไทย: <span id="entry-date-thai-preview" class="font-medium text-slate-600">—</span></p>
+          </div>
+
+          <!-- ประเภท (ค่าเริ่มต้นว่าง) -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภทกล้าไม้ <span class="text-rose-500">*</span></label>
+            <select id="entry-category" onchange="refreshAvailableStockUI()" required
+                    class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="" disabled selected>-- เลือกประเภทกล้าไม้ --</option>
+              <option value="กล้าไม้ใหญ่">กล้าไม้ใหญ่</option>
+              <option value="กล้าไม้เล็ก">กล้าไม้เล็ก</option>
+              <option value="กล้าหวาย">กล้าหวาย</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- การดำเนินการ (ค่าเริ่มต้นว่าง) -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">การดำเนินการ <span class="text-rose-500">*</span></label>
+            <select id="entry-action" onchange="handleEntryActionChange()" required
+                    class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="" disabled selected>-- เลือกการดำเนินการ --</option>
+              <option value="เพาะ">เพาะ (+ เพิ่มยอด)</option>
+              <option value="ปลูก">ปลูก (− จ่ายออก)</option>
+              <option value="แจก">แจก (− จ่ายออก)</option>
+              <option value="สับเปลี่ยน">สับเปลี่ยน (กล้าไม้เล็ก → ใหญ่)</option>
+              <option value="โอนย้าย">โอนย้าย (ย้ายระหว่างสำนักงาน)</option>
+            </select>
+          </div>
+
+          <!-- สถานที่ -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1"><span id="entry-location-label">สถานที่</span> <span class="text-rose-500">*</span></label>
+            <select id="entry-location" onchange="refreshAvailableStockUI()" required
+                    class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="" disabled selected>-- เลือกสถานที่ --</option>
+              <option value="สำนักงานใหม่">สำนักงานใหม่</option>
+              <option value="สำนักงานเก่า">สำนักงานเก่า</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- โหมดแก้ไขรายการเดียว (แสดงเฉพาะตอนกดแก้ไขแถวเดิม) -->
+        <div id="single-species-edit-box" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ชนิดไม้ (รายการ) <span class="text-rose-500">*</span></label>
+            <input id="entry-species" type="text" list="species-datalist" oninput="refreshAvailableStockUI()" placeholder="เลือกหรือพิมพ์ชื่อชนิดไม้"
+                   class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวน <span class="text-rose-500">*</span></label>
+            <div class="flex items-center gap-1.5">
+              <input id="entry-qty" type="number" min="1" step="1" placeholder="ระบุจำนวน"
+                     class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-right" />
+              <button type="button" id="single-fill-all-btn" onclick="fillSingleSpeciesMaxQty()"
+                      title="ใส่จำนวนคงเหลือทั้งหมดที่มีในระบบ"
+                      class="shrink-0 px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 transition-colors cursor-pointer">
+                ทั้งหมด
+              </button>
+            </div>
+            <p id="single-avail-hint" class="text-[11px] text-slate-500 mt-1">คงเหลือในระบบ: —</p>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">หน่วย</label>
+            <input id="entry-unit" type="text" value="ต้น"
+                   class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <!-- โหมดเพิ่มหลายชนิดไม้พร้อมกัน (Multi-Species Entry) -->
+        <div id="multi-species-box" class="space-y-2.5 p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label class="text-xs font-bold text-forest-900 flex items-center gap-1.5">
+                <i data-lucide="trees" class="w-4 h-4 text-emerald-700"></i>
+                <span>เลือกชนิดไม้และระบุจำนวน (เพิ่มได้หลายรายการพร้อมกัน) <span class="text-rose-500">*</span></span>
+              </label>
+              <p class="text-[11px] text-slate-500">ติ๊กเลือกชนิดไม้ด้านล่าง หรือกด "+ เพิ่มแถวชนิดไม้" เพื่อกรอกหลายชนิดในครั้งเดียว</p>
+            </div>
+            <button type="button" onclick="addSpeciesItemRow()"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>เพิ่มแถวชนิดไม้</span>
+            </button>
+          </div>
+
+          <!-- Quick Multi-Select Species Chips -->
+          <div id="quick-species-chips" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 bg-white rounded-xl border border-slate-200/90"></div>
+
+          <!-- Selected Species Rows List -->
+          <div id="multi-species-rows" class="space-y-2 max-h-52 overflow-y-auto pr-0.5"></div>
+          <datalist id="species-datalist"></datalist>
+        </div>
+
+        <!-- หมายเหตุ (จำเป็นต้องกรอกเมื่อ การดำเนินการ = "แจก") -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">
+            หมายเหตุ <span id="entry-note-required-mark" class="hidden text-rose-500">* (จำเป็นต้องระบุเมื่อเลือก "แจก")</span>
+          </label>
+          <input id="entry-note" type="text" placeholder="ระบุรายละเอียดเพิ่มเติม เช่น ผู้รับกล้าไม้ / หน่วยงาน (บังคับกรอกเมื่อเลือก แจก)"
+                 class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div id="transfer-hint" class="hidden p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-800 flex items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 shrink-0 text-indigo-600"></i>
+          <span>รายการ <strong>สับเปลี่ยน</strong> ระบบจะตั้งประเภทเป็น <strong>กล้าไม้เล็ก</strong> อัตโนมัติ เพื่อนำไปหักออกจากกล้าไม้เล็กและบวกเพิ่มให้กล้าไม้ใหญ่</span>
+        </div>
+
+        <div id="relocate-hint" class="hidden p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-800 flex items-center gap-2">
+          <i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0 text-sky-600"></i>
+          <span>รายการ <strong>โอนย้าย</strong> ระบบจะหักยอดออกจาก <strong>สถานที่ต้นทาง</strong> ที่ระบุ และบวกเพิ่มเข้าสถานที่ปลายทาง (ระหว่าง <strong>สำนักงานใหม่</strong> และ <strong>สำนักงานเก่า</strong>) อัตโนมัติ</span>
+        </div>
+
+        <!-- Submit Buttons -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeEntryModal()"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+            ยกเลิก
+          </button>
+          <button id="submit-entry-btn" type="submit"
+                  class="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-forest-800 hover:bg-forest-700 text-white shadow-md transition-all cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span id="submit-entry-btn-text">บันทึกข้อมูลลง Sheet</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: ยืนยันการลบรายการ -->
+  <div id="delete-modal" onclick="closeDeleteModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="p-5">
+        <div class="flex items-start gap-3.5">
+          <div class="p-2.5 rounded-xl bg-rose-100 text-rose-600 shrink-0">
+            <i data-lucide="trash-2" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800">ยืนยันการลบรายการข้อมูล</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              คุณต้องการลบรายการนี้ใช่หรือไม่? การลบจะอัปเดตไปยังแผ่นงาน <strong class="text-slate-800">การดำเนินการ</strong> ทันที
+            </p>
+            <div id="delete-item-summary" class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1"></div>
+          </div>
+        </div>
+        <div class="mt-5 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeDeleteModal()"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+            ยกเลิก
+          </button>
+          <button id="confirm-delete-btn" type="button" onclick="confirmDeleteEntry()"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors cursor-pointer">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>ยืนยันลบรายการ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: พรีวิวและยืนยันก่อนบันทึกข้อมูล -->
+  <div id="confirm-save-modal" onclick="closeConfirmSaveModal()" class="hidden fixed inset-0 z-[60] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
+      <div class="bg-gradient-to-r from-forest-900 to-emerald-800 px-5 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-white/15">
+            <i data-lucide="clipboard-check" class="w-5 h-5 text-emerald-300"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">ตรวจสอบและยืนยันก่อนบันทึก</h3>
+            <p class="text-xs text-emerald-100/85">กรุณาตรวจสอบรายละเอียดด้านล่างให้ถูกต้องก่อนส่งข้อมูลลง Google Sheets</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeConfirmSaveModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-emerald-100 hover:text-white transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="confirm-save-summary" class="space-y-3 text-sm text-slate-700"></div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeConfirmSaveModal()"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+            กลับไปแก้ไข
+          </button>
+          <button id="confirm-save-submit-btn" type="button" onclick="executeConfirmedSave()"
+                  class="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition-all cursor-pointer">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>ยืนยันบันทึกข้อมูล</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: จัดการเพิ่ม-ลบชนิดกล้าไม้ -->
+  <div id="species-manager-modal" onclick="closeSpeciesManagerModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
+      <div class="bg-gradient-to-r from-forest-900 to-emerald-800 px-5 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-white/15">
+            <i data-lucide="trees" class="w-5 h-5 text-emerald-300"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">เพิ่ม-ลบชนิดกล้าไม้</h3>
+            <p class="text-xs text-emerald-100/85">จัดการรายชื่อชนิดไม้สำหรับเลือกในฟอร์มบันทึกและตัวกรอง</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSpeciesManagerModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-emerald-100 hover:text-white transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <form onsubmit="handleAddCustomSpecies(event)" class="flex gap-2">
+          <input id="new-species-name-input"
+                 type="text"
+                 placeholder="พิมพ์ชื่อชนิดกล้าไม้ใหม่ เช่น ประดู่, มะฮอกกานี..."
+                 class="flex-1 px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="submit"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors cursor-pointer shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>เพิ่มชนิดไม้</span>
+          </button>
+        </form>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-600">รายการชนิดกล้าไม้ทั้งหมด (<span id="species-manager-count">0</span> ชนิด)</span>
+            <button type="button" onclick="resetSpeciesCatalogOverrides()" class="text-[11px] font-medium text-slate-500 hover:text-emerald-700 underline cursor-pointer">
+              คืนค่ารายชื่อจาก Sheet
+            </button>
+          </div>
+          <div id="species-manager-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50/40"></div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex justify-end">
+          <button type="button" onclick="closeSpeciesManagerModal()"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+            ปิดหน้าต่าง
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: ยืนยันก่อนเพิ่มหรือลบชนิดกล้าไม้ (แผ่นงาน ref) -->
+  <div id="confirm-species-modal" onclick="closeConfirmSpeciesModal()" class="hidden fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="p-5">
+        <div class="flex items-start gap-3.5">
+          <div id="confirm-species-icon-wrap" class="p-2.5 rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
+            <i id="confirm-species-icon" data-lucide="help-circle" class="w-6 h-6"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h3 id="confirm-species-title" class="text-base font-bold text-slate-800">ยืนยันการทำรายการ</h3>
+            <p id="confirm-species-desc" class="text-xs sm:text-sm text-slate-600 mt-1"></p>
+            <div id="confirm-species-detail" class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 font-medium break-words"></div>
+          </div>
+        </div>
+        <div class="mt-5 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeConfirmSpeciesModal()"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+            ยกเลิก
+          </button>
+          <button id="confirm-species-submit-btn" type="button" onclick="executeConfirmedSpeciesAction()"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors cursor-pointer">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span id="confirm-species-submit-text">ยืนยัน</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Wrapper -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+
+    <!-- 1. Multi-Select Filter Panel -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-100">
+        <div class="flex items-start sm:items-center gap-2">
+          <div class="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 shrink-0 mt-0.5 sm:mt-0">
+            <i data-lucide="filter" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">ตัวกรองข้อมูล (Multi-Select Filters)</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">เลือกได้หลายตัวเลือกในแต่ละหมวด ตัวเลข ตาราง และกราฟจะอัปเดตทันที</p>
+          </div>
+        </div>
+        <button onclick="resetAllFilters()"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 transition-colors self-start sm:self-auto cursor-pointer whitespace-nowrap">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>ล้างตัวกรอง</span>
+        </button>
+      </div>
+
+      <!-- 4 Multi-Select Dropdowns Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" id="filters-grid">
+        <div class="relative" id="dropdown-wrapper-species"></div>
+        <div class="relative" id="dropdown-wrapper-category"></div>
+        <div class="relative" id="dropdown-wrapper-location"></div>
+        <div class="relative" id="dropdown-wrapper-year"></div>
+      </div>
+
+      <!-- Active Filter Pills Summary -->
+      <div id="active-filters-bar" class="hidden mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500 flex items-center gap-1">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+          กำลังกรอง:
+        </span>
+        <div id="active-filter-chips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- 2. KPI Summary Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
+      <!-- Card 1: ยอดคงเหลือสุทธิ -->
+      <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-emerald-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
+        <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-emerald-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
+        <div class="relative flex items-start justify-between gap-1.5">
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] sm:text-sm font-medium text-slate-500">ยอดคงเหลือสุทธิ</p>
+            <h3 id="kpi-remaining" class="text-xl sm:text-3xl font-bold text-forest-800 mt-1 sm:mt-1.5 tracking-tight truncate">0</h3>
+            <div id="kpi-remaining-by-category" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] text-slate-600 leading-tight"></div>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-1.5 flex flex-wrap items-center gap-1">
+              <span id="kpi-remaining-pct" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-100 text-emerald-800">100%</span>
+              <span>ของยอดเพาะ</span>
+            </p>
+          </div>
+          <div class="p-1.5 sm:p-2 -mr-1 -mt-1 rounded-lg bg-emerald-600 text-white shadow-sm shrink-0">
+            <i data-lucide="sprout" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 1b: ยอดคงเหลือรวมแยกตามสถานที่ -->
+      <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-teal-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
+        <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-teal-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
+        <div class="relative flex items-start justify-between gap-1.5">
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] sm:text-sm font-medium text-slate-500">ยอดคงเหลือรวมแยกตามสถานที่</p>
+            <div id="kpi-remaining-by-location" class="mt-1.5 space-y-1 text-xs sm:text-sm text-slate-700"></div>
+            <p class="text-[10px] sm:text-xs text-slate-500 mt-1.5 truncate">
+              หน่วย: <span class="font-semibold text-slate-700">ต้น</span> (สุทธิแต่ละแห่ง)
+            </p>
+          </div>
+          <div class="p-1.5 sm:p-2 -mr-1 -mt-1 rounded-lg bg-teal-600 text-white shadow-sm shrink-0">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: ยอดเพาะรวม -->
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
+        <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-teal-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
+        <div class="relative flex items-start justify-between gap-1">
+          <div class="min-w-0">
+            <p class="text-[11px] sm:text-sm font-medium text-slate-500 truncate">ยอดเพาะชำรวม</p>
+            <h3 id="kpi-propagated" class="text-lg sm:text-3xl font-bold text-slate-800 mt-1 sm:mt-1.5 tracking-tight truncate">0</h3>
+            <p class="text-[10px] sm:text-xs text-slate-600 mt-1 sm:mt-1.5 truncate">
+              ชนิดไม้: <strong id="kpi-species-count" class="text-teal-800">0</strong> ชนิด
+            </p>
+          </div>
+          <div class="p-1.5 sm:p-2 -mr-1 -mt-1 rounded-lg bg-teal-600 text-white shadow-sm shrink-0">
+            <i data-lucide="flower-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2b: ยอดสับเปลี่ยน -->
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-indigo-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
+        <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-indigo-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
+        <div class="relative flex items-start justify-between gap-1">
+          <div class="min-w-0">
+            <p class="text-[11px] sm:text-sm font-medium text-slate-500 truncate">ยอดสับเปลี่ยน</p>
+            <h3 id="kpi-transfer" class="text-lg sm:text-3xl font-bold text-indigo-700 mt-1 sm:mt-1.5 tracking-tight truncate">0</h3>
+            <p class="text-[10px] sm:text-xs text-slate-500 mt-1 sm:mt-1.5 truncate">
+              เล็ก → ใหญ่
+            </p>
+          </div>
+          <div class="p-1.5 sm:p-2 -mr-1 -mt-1 rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">
+            <i data-lucide="repeat" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: ยอดจ่ายออก (ปลูก + แจก) -->
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
+        <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-amber-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
+        <div class="relative flex items-start justify-between gap-1">
+          <div class="min-w-0">
+            <p class="text-[11px] sm:text-sm font-medium text-slate-500 truncate">ยอดจ่ายออก</p>
+            <h3 id="kpi-dispatched" class="text-lg sm:text-3xl font-bold text-amber-700 mt-1 sm:mt-1.5 tracking-tight truncate">0</h3>
+            <p class="text-[10px] sm:text-xs text-slate-500 mt-1 sm:mt-1.5 flex flex-wrap items-center gap-x-1.5">
+              <span>ปลูก: <strong id="kpi-planted" class="text-slate-700">0</strong></span>
+              <span>•</span>
+              <span>แจก: <strong id="kpi-distributed" class="text-slate-700">0</strong></span>
+            </p>
+          </div>
+          <div class="p-1.5 sm:p-2 -mr-1 -mt-1 rounded-lg bg-amber-500 text-white shadow-sm shrink-0">
+            <i data-lucide="truck" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top 5 Distributed Seedlings Table -->
+    <section class="bg-white rounded-2xl shadow-sm border border-orange-200/80 overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-orange-100 flex items-center justify-between gap-2 bg-orange-50/50">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-5 sm:w-2.5 sm:h-6 rounded-full bg-orange-500 shrink-0"></span>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-1.5 truncate">
+              <i data-lucide="trophy" class="w-4 h-4 text-orange-600 shrink-0"></i>
+              <span>5 อันดับกล้าไม้ที่แจกมากที่สุด</span>
+            </h3>
+            <p class="text-[11px] sm:text-xs text-slate-500 truncate">จัดอันดับจากยอดการดำเนินการ "แจก" ตามตัวกรองที่เลือก</p>
+          </div>
+        </div>
+        <span class="text-[10px] sm:text-xs font-medium px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-orange-100/80 text-orange-800 border border-orange-200/70 shrink-0">Top 5 • หน่วย: ต้น</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 font-prompt text-[10px] sm:text-xs uppercase border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3 sm:py-3 sm:px-4 w-16 text-center whitespace-nowrap">อันดับ</th>
+              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">ชนิดไม้</th>
+              <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right text-orange-700 whitespace-nowrap">ยอดแจก (ต้น)</th>
+              <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right whitespace-nowrap">สัดส่วนยอดแจก</th>
+              <th class="py-2.5 px-3 sm:py-3 sm:px-4 text-right text-forest-800 whitespace-nowrap">ยอดคงเหลือ</th>
+            </tr>
+          </thead>
+          <tbody id="table-top5-distributed-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Summary Tables: ตามประเภท & ตามสถานที่ -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-5 sm:w-2.5 sm:h-6 rounded-full bg-emerald-600 shrink-0"></span>
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-base font-bold text-slate-800 truncate">ตารางยอดคงเหลือตามประเภท</h3>
+              <p class="text-[11px] sm:text-xs text-slate-500 truncate">สรุปยอดเพาะ สับเปลี่ยน ปลูก แจก และคงเหลือสุทธิ</p>
+            </div>
+          </div>
+          <span class="text-[10px] sm:text-xs font-medium px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60 shrink-0">หน่วย: ต้น</span>
+        </div>
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 font-prompt text-[10px] sm:text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 sticky left-0 z-10 bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap">ประเภท</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">เพาะ</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-indigo-700 whitespace-nowrap">สับเปลี่ยน</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">ปลูก</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">แจก</th>
+                <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right text-forest-800 whitespace-nowrap">คงเหลือ</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-3 text-right whitespace-nowrap">สัดส่วน</th>
+              </tr>
+            </thead>
+            <tbody id="table-by-category-body" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="table-by-category-foot" class="bg-emerald-50/90 font-prompt font-bold text-forest-950 border-t-2 border-emerald-200"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-5 sm:w-2.5 sm:h-6 rounded-full bg-teal-600 shrink-0"></span>
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-base font-bold text-slate-800 truncate">ตารางยอดคงเหลือตามสถานที่</h3>
+              <p class="text-[11px] sm:text-xs text-slate-500 truncate">สรุปยอดเพาะ สับเปลี่ยน ปลูก แจก และคงเหลือสุทธิ</p>
+            </div>
+          </div>
+          <span class="text-[10px] sm:text-xs font-medium px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200/60 shrink-0">หน่วย: ต้น</span>
+        </div>
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 font-prompt text-[10px] sm:text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 sticky left-0 z-10 bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap">สถานที่</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">เพาะ</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-indigo-700 whitespace-nowrap">สับเปลี่ยน</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">ปลูก</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">แจก</th>
+                <th class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right text-forest-800 whitespace-nowrap">คงเหลือ</th>
+                <th class="py-2.5 px-2 sm:py-3 sm:px-3 text-right whitespace-nowrap">สัดส่วน</th>
+              </tr>
+            </thead>
+            <tbody id="table-by-location-body" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="table-by-location-foot" class="bg-teal-50/90 font-prompt font-bold text-teal-950 border-t-2 border-teal-200"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Charts Row -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-2.5 sm:mb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600"></i>
+              สัดส่วนยอดคงเหลือตามประเภท
+            </h3>
+            <p class="text-[11px] sm:text-xs text-slate-500">จำแนกตามหมวดหมู่กล้าไม้ (ต้น และ %)</p>
+          </div>
+        </div>
+        <div class="relative flex-1 min-h-[230px] sm:min-h-[280px] flex items-center justify-center">
+          <canvas id="categoryPieChart"></canvas>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 sm:mb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i>
+              ยอดคงเหลือแยกตามสถานที่และประเภท
+            </h3>
+            <p class="text-[11px] sm:text-xs text-slate-500">เปรียบเทียบปริมาณกล้าไม้คงเหลือระหว่างสถานที่จัดเก็บ</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 text-[11px] sm:text-xs font-medium">
+            <button id="btn-bar-grouped" onclick="setLocationBarMode('grouped')"
+                    class="px-2.5 sm:px-3 py-1 rounded-lg bg-white text-forest-800 shadow-sm font-semibold transition-all cursor-pointer">
+              แท่งคู่
+            </button>
+            <button id="btn-bar-stacked" onclick="setLocationBarMode('stacked')"
+                    class="px-2.5 sm:px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+              แท่งซ้อน
+            </button>
+          </div>
+        </div>
+        <div class="relative flex-1 min-h-[230px] sm:min-h-[280px]">
+          <canvas id="locationCategoryBarChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Table: ตารางคงเหลือตามชนิดไม้ -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-6 rounded-full bg-forest-700"></span>
+          <div>
+            <h3 class="text-base font-bold text-slate-800">ตารางคงเหลือตามชนิดไม้</h3>
+            <p class="text-xs text-slate-500">เรียงลำดับยอดคงเหลือ พร้อมแถวรวมทั้งหมดด้านล่าง</p>
+          </div>
+        </div>
+        <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60">หน่วย: ต้น</span>
+      </div>
+      <div class="overflow-auto max-h-[460px] flex-1">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 font-prompt text-xs uppercase border-b border-slate-200 sticky top-0 z-10">
+            <tr>
+              <th class="py-3 px-4 sticky left-0 z-20 bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] whitespace-nowrap">ชนิดไม้</th>
+              <th class="py-3 px-3 text-right">เพาะ</th>
+              <th class="py-3 px-3 text-right text-indigo-700">สับเปลี่ยน</th>
+              <th class="py-3 px-3 text-right">ปลูก/แจก</th>
+              <th class="py-3 px-4 text-right text-forest-800">คงเหลือ</th>
+              <th class="py-3 px-3 text-right">สัดส่วน (%)</th>
+            </tr>
+          </thead>
+          <tbody id="table-by-species-body" class="divide-y divide-slate-100"></tbody>
+          <tfoot id="table-by-species-foot" class="bg-emerald-50 font-prompt font-bold text-forest-950 border-t-2 border-emerald-200 sticky bottom-0 z-10"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. Detailed Matrix Table: ตารางรายละเอียดชนิดไม้ × สถานที่ -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/60">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="table-2" class="w-5 h-5 text-emerald-600"></i>
+            ตารางรายละเอียดชนิดไม้ × สถานที่ (Matrix View)
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">แสดงยอดคงเหลือแยกตามสถานที่ของกล้าไม้แต่ละชนิด พร้อมช่องค้นหาและปุ่มส่งออกไฟล์</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="matrix-search-input"
+                   type="text"
+                   oninput="renderMatrixTable()"
+                   placeholder="ค้นหาชนิดไม้ หรือประเภท..."
+                   class="w-full sm:w-64 pl-9 pr-8 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all" />
+            <button id="clear-search-btn"
+                    onclick="clearMatrixSearch()"
+                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <button onclick="exportFilteredCSV()"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-forest-800 hover:bg-forest-700 text-white shadow-sm transition-colors cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>ส่งออก CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse" id="matrix-table">
+          <thead id="matrix-table-head" class="bg-slate-50 text-slate-700 font-prompt text-xs"></thead>
+          <tbody id="matrix-table-body" class="divide-y divide-slate-100"></tbody>
+          <tfoot id="matrix-table-foot" class="bg-emerald-50/95 font-prompt font-bold text-forest-950 border-t-2 border-emerald-300"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. Transaction Log Management -->
+    <section id="transaction-log-section" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden scroll-mt-4">
+      <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/60">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-600"></i>
+            รายการบันทึกการดำเนินการ (แก้ไข / ลบรายการ)
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">แสดงรายการธุรกรรมทั้งหมดจากแผ่นงาน <strong class="text-slate-700">การดำเนินการ</strong> สามารถแก้ไขหรือลบรายการได้โดยตรง</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="log-search-input"
+                   type="text"
+                   oninput="renderTransactionLogTable()"
+                   placeholder="ค้นหาวันที่ ชนิดไม้ การดำเนินการ..."
+                   class="w-full sm:w-64 pl-9 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all" />
+          </div>
+          <button type="button" onclick="openEntryModal()"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>เพิ่มรายการ</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-auto max-h-[440px]">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 font-prompt text-xs uppercase border-b border-slate-200 sticky top-0 z-10">
+            <tr>
+              <th class="py-3 px-3">วันที่</th>
+              <th class="py-3 px-3">ชนิดไม้ (รายการ)</th>
+              <th class="py-3 px-3">ประเภท</th>
+              <th class="py-3 px-3">การดำเนินการ</th>
+              <th class="py-3 px-3">สถานที่</th>
+              <th class="py-3 px-3 text-right">จำนวน</th>
+              <th class="py-3 px-3">หมายเหตุ</th>
+              <th class="py-3 px-4 text-center w-28">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="transaction-log-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500">
+    ระบบรายงานและวิเคราะห์ยอดคงเหลือกล้าไม้ หน่วยจัดการต้นน้ำฯ แม่นาไทร • ข้อมูลเชื่อมโยงอัตโนมัติจาก Google Sheets
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    Chart.register(ChartDataLabels);
+
+    const SHEET_ID = '1lmDXN0g82xiGz8I330g22LflkowER_5SCQPkOOTe_Uo';
+    const SHEET_NAME = 'การดำเนินการ';
+    const REF_SHEET_NAME = 'ref';
+    const GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
+    const REF_GVIZ_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(REF_SHEET_NAME)}`;
+
+    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxMpTZRU-LdFJ1ZK_DJJyhsNKVd4dEK7LQ4W4HKgj_c5fwAKxWlfume5xwZp8J3uxLoEQ/exec';
+    const GAS_STORAGE_KEY = 'maenathai_seedling_gas_url';
+    const GAS_WINDOW_NAME_PREFIX = 'MAENATHAI_GAS_URL:';
+    const GAS_HASH_PREFIX = 'gasUrl=';
+    let inMemoryGasUrl = '';
+
+    function readUrlFromHash() {
+      try {
+        const rawHash = (window.location.hash || '').replace(/^#/, '');
+        if (!rawHash) return '';
+        const params = new URLSearchParams(rawHash);
+        const fromParam = (params.get('gasUrl') || '').trim();
+        if (fromParam) return fromParam;
+        if (rawHash.startsWith(GAS_HASH_PREFIX)) {
+          return decodeURIComponent(rawHash.slice(GAS_HASH_PREFIX.length)).trim();
+        }
+      } catch (e) {
+        // Ignore hash parsing restrictions
+      }
+      return '';
+    }
+
+    function writeUrlToHash(url) {
+      try {
+        const clean = (url || '').trim();
+        const rawHash = (window.location.hash || '').replace(/^#/, '');
+        const params = new URLSearchParams(rawHash);
+        if (clean) {
+          params.set('gasUrl', clean);
+        } else {
+          params.delete('gasUrl');
+        }
+        const nextHash = params.toString();
+        const target = nextHash ? `#${nextHash}` : '';
+        if (window.location.hash !== target) {
+          if (typeof history !== 'undefined' && typeof history.replaceState === 'function') {
+            history.replaceState(null, '', window.location.pathname + window.location.search + target);
+          } else {
+            window.location.hash = target;
+          }
+        }
+      } catch (e) {
+        // Ignore hash write restrictions
+      }
+    }
+
+    function readStoredGasUrl() {
+      try {
+        const fromStorage = localStorage.getItem(GAS_STORAGE_KEY);
+        if (fromStorage && fromStorage.trim()) {
+          inMemoryGasUrl = fromStorage.trim();
+          return inMemoryGasUrl;
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+
+      try {
+        if (typeof window.name === 'string' && window.name.startsWith(GAS_WINDOW_NAME_PREFIX)) {
+          const fromName = window.name.slice(GAS_WINDOW_NAME_PREFIX.length).trim();
+          if (fromName) {
+            inMemoryGasUrl = fromName;
+            return inMemoryGasUrl;
+          }
+        }
+      } catch (e) {
+        // Ignore window.name issues
+      }
+
+      const fromHash = readUrlFromHash();
+      if (fromHash) {
+        inMemoryGasUrl = fromHash;
+        return inMemoryGasUrl;
+      }
+
+      return inMemoryGasUrl;
+    }
+
+    function writeStoredGasUrl(url) {
+      const clean = (url || '').trim();
+      inMemoryGasUrl = clean;
+      try {
+        if (clean) {
+          localStorage.setItem(GAS_STORAGE_KEY, clean);
+        } else {
+          localStorage.removeItem(GAS_STORAGE_KEY);
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+
+      try {
+        if (clean) {
+          window.name = GAS_WINDOW_NAME_PREFIX + clean;
+        } else if (typeof window.name === 'string' && window.name.startsWith(GAS_WINDOW_NAME_PREFIX)) {
+          window.name = '';
+        }
+      } catch (e) {
+        // Ignore window.name issues
+      }
+
+      writeUrlToHash(clean);
+    }
+
+    function getAppsScriptUrl() {
+      return (readStoredGasUrl() || DEFAULT_APPS_SCRIPT_URL || '').trim();
+    }
+
+    function updateGasStatusUI() {
+      const url = getAppsScriptUrl();
+      const dot = document.getElementById('gas-status-dot');
+      const label = document.getElementById('gas-status-label');
+      const input = document.getElementById('gas-url-input');
+      const configBox = document.getElementById('gas-config-box');
+      if (!dot || !label) return;
+      if (input && document.activeElement !== input) {
+        input.value = url;
+      }
+      if (url) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        label.textContent = 'เชื่อมต่อ Web App URL แล้ว (พร้อมบันทึกข้อมูล)';
+        if (configBox) configBox.classList.add('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        label.textContent = 'ยังไม่ได้ตั้งค่าลิงก์ Web App (Apps Script)';
+      }
+    }
+
+    function toggleGasConfigBox() {
+      const box = document.getElementById('gas-config-box');
+      const input = document.getElementById('gas-url-input');
+      if (input) input.value = getAppsScriptUrl();
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function saveGasUrl() {
+      const input = document.getElementById('gas-url-input');
+      if (!input) return;
+      const val = input.value.trim();
+      if (!val) {
+        writeStoredGasUrl('');
+        updateGasStatusUI();
+        showToast('ล้างค่า Web App URL เรียบร้อยแล้ว', 'warning');
+        return;
+      }
+      if (!val.startsWith('https://script.google.com/')) {
+        showToast('กรุณาวางลิงก์ที่ขึ้นต้นด้วย https://script.google.com/', 'warning');
+        return;
+      }
+      writeStoredGasUrl(val);
+      updateGasStatusUI();
+      const box = document.getElementById('gas-config-box');
+      if (box) box.classList.add('hidden');
+      showToast('บันทึก Web App URL เรียบร้อยแล้ว', 'success');
+    }
+
+    function getTodayDateParts() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const beFull = yyyy + 543;
+      const beShort = String(beFull).slice(-2);
+      return {
+        isoStr: `${yyyy}-${mm}-${dd}`,
+        thaiDateStr: `${dd}/${mm}/${beShort}`,
+        yearStr: String(beFull)
+      };
+    }
+
+    function isoToThaiDateParts(isoStr) {
+      if (!isoStr || !isoStr.includes('-')) return getTodayDateParts();
+      const parts = isoStr.split('-');
+      const adYear = parseInt(parts[0], 10);
+      const beFull = adYear < 2400 ? adYear + 543 : adYear;
+      const beShort = String(beFull).slice(-2);
+      return {
+        isoStr,
+        thaiDateStr: `${parts[2]}/${parts[1]}/${beShort}`,
+        yearStr: String(beFull)
+      };
+    }
+
+    function thaiShortDateToIso(thaiDateStr) {
+      if (!thaiDateStr) return getTodayDateParts().isoStr;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(thaiDateStr)) return thaiDateStr;
+      const parts = thaiDateStr.trim().split('/');
+      if (parts.length !== 3) return getTodayDateParts().isoStr;
+      const dd = parts[0].padStart(2, '0');
+      const mm = parts[1].padStart(2, '0');
+      let y = parseInt(parts[2], 10);
+      if (isNaN(y)) return getTodayDateParts().isoStr;
+      if (y < 100) y += 2500;
+      const adYear = y >= 2400 ? y - 543 : y;
+      return `${adYear}-${mm}-${dd}`;
+    }
+
+    function handleEntryDateChange() {
+      const dateInput = document.getElementById('entry-date');
+      const yearInput = document.getElementById('entry-year');
+      const previewEl = document.getElementById('entry-date-thai-preview');
+      if (!dateInput) return;
+      const parts = isoToThaiDateParts(dateInput.value);
+      if (yearInput) yearInput.value = parts.yearStr;
+      if (previewEl) previewEl.textContent = `${parts.thaiDateStr} (ปี ${parts.yearStr})`;
+    }
+
+    function handleEntryActionChange() {
+      const actionEl = document.getElementById('entry-action');
+      const categoryEl = document.getElementById('entry-category');
+      const hintEl = document.getElementById('transfer-hint');
+      const relocateHintEl = document.getElementById('relocate-hint');
+      const locLabelEl = document.getElementById('entry-location-label');
+      const noteInputEl = document.getElementById('entry-note');
+      const noteReqMarkEl = document.getElementById('entry-note-required-mark');
+      if (!actionEl || !categoryEl || !hintEl) return;
+
+      const isTransfer = actionEl.value === 'สับเปลี่ยน';
+
+      // When action is "สับเปลี่ยน", restrict category options strictly to "กล้าไม้เล็ก"
+      Array.from(categoryEl.options).forEach(function(opt) {
+        if (!opt.value) return;
+        const allowed = !isTransfer || opt.value === 'กล้าไม้เล็ก';
+        opt.disabled = !allowed;
+        opt.hidden = !allowed;
+      });
+
+      if (isTransfer) {
+        categoryEl.value = 'กล้าไม้เล็ก';
+        hintEl.classList.remove('hidden');
+      } else {
+        if (categoryEl.value === 'กล้าไม้เล็ก' && actionEl.value === '') {
+          categoryEl.value = '';
+        }
+        hintEl.classList.add('hidden');
+      }
+
+      if (actionEl.value === 'โอนย้าย') {
+        if (relocateHintEl) relocateHintEl.classList.remove('hidden');
+        if (locLabelEl) locLabelEl.textContent = 'สถานที่ต้นทาง';
+      } else {
+        if (relocateHintEl) relocateHintEl.classList.add('hidden');
+        if (locLabelEl) locLabelEl.textContent = 'สถานที่';
+      }
+
+      if (actionEl.value === 'แจก') {
+        if (noteReqMarkEl) noteReqMarkEl.classList.remove('hidden');
+        if (noteInputEl) noteInputEl.required = true;
+      } else {
+        if (noteReqMarkEl) noteReqMarkEl.classList.add('hidden');
+        if (noteInputEl) noteInputEl.required = false;
+      }
+
+      refreshAvailableStockUI();
+    }
+
+    // คำนวณยอดคงเหลือของชนิดไม้/ประเภท/สถานที่ ที่เลือกอยู่ในฟอร์มขณะนั้น
+    function getAvailableQtyForForm(speciesName, excludeRowIndex) {
+      const sp = (speciesName || '').trim();
+      const actionEl = document.getElementById('entry-action');
+      const categoryEl = document.getElementById('entry-category');
+      const locationEl = document.getElementById('entry-location');
+      if (!sp || !actionEl || !categoryEl || !locationEl) return null;
+
+      const actionVal = actionEl.value.trim();
+      const loc = locationEl.value.trim();
+      const cat = actionVal === 'สับเปลี่ยน' ? 'กล้าไม้เล็ก' : categoryEl.value.trim();
+
+      if (!loc || !cat || actionVal === 'เพาะ') return null;
+
+      const snap = computeStockSnapshot(excludeRowIndex || null);
+      const kSCL = `${sp}|||${cat}|||${loc}`;
+      const kSL = `${sp}|||${loc}`;
+
+      if (actionVal === 'สับเปลี่ยน' || actionVal === 'โอนย้าย') {
+        return Math.max(0, snap.bySpecCatLoc.get(kSCL) || 0);
+      }
+      const availCatLoc = snap.bySpecCatLoc.get(kSCL) || 0;
+      const availLoc = snap.bySpecLoc.get(kSL) || 0;
+      const effective = availCatLoc !== 0 ? availCatLoc : availLoc;
+      return Math.max(0, effective);
+    }
+
+    function refreshAvailableStockUI() {
+      const editRowIndex = Number(document.getElementById('entry-row-index')?.value) || null;
+      const singleBox = document.getElementById('single-species-edit-box');
+      if (singleBox && !singleBox.classList.contains('hidden')) {
+        const sp = document.getElementById('entry-species')?.value || '';
+        const avail = getAvailableQtyForForm(sp, editRowIndex);
+        const hintEl = document.getElementById('single-avail-hint');
+        const btnEl = document.getElementById('single-fill-all-btn');
+        const qtyInput = document.getElementById('entry-qty');
+        if (hintEl) {
+          hintEl.textContent = avail === null
+            ? 'คงเหลือในระบบ: เลือกการดำเนินการ ประเภท และสถานที่เพื่อดูยอด'
+            : `คงเหลือในระบบ: ${fmt(avail)} ต้น`;
+        }
+        if (btnEl) {
+          btnEl.disabled = avail === null || avail <= 0;
+          btnEl.classList.toggle('opacity-40', avail === null || avail <= 0);
+        }
+        if (qtyInput) {
+          if (avail !== null && avail > 0) qtyInput.max = avail;
+          else qtyInput.removeAttribute('max');
+        }
+      } else {
+        renderMultiSpeciesUI();
+      }
+    }
+
+    function fillSingleSpeciesMaxQty() {
+      const editRowIndex = Number(document.getElementById('entry-row-index')?.value) || null;
+      const sp = document.getElementById('entry-species')?.value || '';
+      const avail = getAvailableQtyForForm(sp, editRowIndex);
+      if (avail === null) {
+        showToast('กรุณาเลือกการดำเนินการ ประเภท และสถานที่ก่อนกด "ทั้งหมด"', 'warning');
+        return;
+      }
+      if (avail <= 0) {
+        showToast(`"${sp.trim()}" ไม่มียอดคงเหลือในสถานที่และประเภทที่เลือก`, 'warning');
+        return;
+      }
+      const qtyInput = document.getElementById('entry-qty');
+      if (qtyInput) qtyInput.value = avail;
+    }
+
+    function fillMultiSpeciesMaxQty(id) {
+      const item = multiSpeciesItems.find(i => i.id === id);
+      if (!item || !item.species.trim()) {
+        showToast('กรุณาเลือกหรือพิมพ์ชื่อชนิดไม้ก่อนกด "ทั้งหมด"', 'warning');
+        return;
+      }
+      const avail = getAvailableQtyForForm(item.species, null);
+      if (avail === null) {
+        showToast('กรุณาเลือกการดำเนินการ ประเภท และสถานที่ก่อนกด "ทั้งหมด"', 'warning');
+        return;
+      }
+      if (avail <= 0) {
+        showToast(`"${item.species.trim()}" ไม่มียอดคงเหลือในสถานที่และประเภทที่เลือก`, 'warning');
+        return;
+      }
+      item.qty = String(avail);
+      renderMultiSpeciesUI();
+    }
+
+    function openEntryModal(editRecord = null) {
+      const modal = document.getElementById('entry-modal');
+      const titleEl = document.getElementById('entry-modal-title');
+      const subEl = document.getElementById('entry-modal-subtitle');
+      const rowIndexInput = document.getElementById('entry-row-index');
+      const singleEditBox = document.getElementById('single-species-edit-box');
+      const multiBox = document.getElementById('multi-species-box');
+      const btnTextEl = document.getElementById('submit-entry-btn-text');
+
+      const speciesList = getUniqueOptions('species');
+      const locList = Array.from(new Set(['สำนักงานใหม่', 'สำนักงานเก่า', ...getUniqueOptions('location')]));
+      const datalistEl = document.getElementById('species-datalist');
+      if (datalistEl) {
+        datalistEl.innerHTML = speciesList.map(s => `<option value="${s.replace(/"/g, '&quot;')}">`).join('');
+      }
+      const locationSelect = document.getElementById('entry-location');
+      if (locationSelect) {
+        locationSelect.innerHTML =
+          `<option value="" disabled selected>-- เลือกสถานที่ --</option>` +
+          locList.map(l => `<option value="${l.replace(/"/g, '&quot;')}">${l}</option>`).join('');
+      }
+
+      if (editRecord) {
+        rowIndexInput.value = editRecord.rowIndex || '';
+        singleEditBox.classList.remove('hidden');
+        multiBox.classList.add('hidden');
+        document.getElementById('entry-species').required = true;
+        document.getElementById('entry-qty').required = true;
+
+        titleEl.textContent = `แก้ไขรายการข้อมูล (แถวที่ ${editRecord.rowIndex || '-'})`;
+        subEl.innerHTML = `อัปเดตข้อมูลแถวที่ <strong>${editRecord.rowIndex || '-'}</strong> ในแผ่นงาน <strong class="text-white">การดำเนินการ</strong>`;
+        btnTextEl.textContent = 'บันทึกการแก้ไข';
+
+        document.getElementById('entry-date').value = thaiShortDateToIso(editRecord.date);
+        handleEntryDateChange();
+        if (editRecord.year) {
+          document.getElementById('entry-year').value = editRecord.year;
+        }
+        document.getElementById('entry-species').value = editRecord.species || '';
+        document.getElementById('entry-category').value = editRecord.category || '';
+        document.getElementById('entry-action').value = editRecord.action || '';
+        document.getElementById('entry-location').value = editRecord.location || '';
+        document.getElementById('entry-qty').value = editRecord.qty || '';
+        document.getElementById('entry-unit').value = editRecord.unit || 'ต้น';
+        document.getElementById('entry-note').value = editRecord.note || '';
+      } else {
+        rowIndexInput.value = '';
+        singleEditBox.classList.add('hidden');
+        multiBox.classList.remove('hidden');
+        document.getElementById('entry-species').required = false;
+        document.getElementById('entry-qty').required = false;
+
+        titleEl.textContent = 'บันทึกรายการเคลื่อนไหวกล้าไม้';
+        subEl.innerHTML = `เลือกชนิดไม้ได้หลายรายการพร้อมกันเพื่อบันทึกลงแผ่นงาน <strong class="text-white">การดำเนินการ</strong>`;
+        btnTextEl.textContent = 'บันทึกทั้งหมดลง Sheet';
+
+        const todayParts = getTodayDateParts();
+        document.getElementById('entry-date').value = todayParts.isoStr;
+        handleEntryDateChange();
+        document.getElementById('entry-category').value = '';
+        document.getElementById('entry-action').value = '';
+        document.getElementById('entry-location').value = '';
+        document.getElementById('entry-note').value = '';
+
+        multiSpeciesItems = [{ id: Date.now(), species: '', qty: '', unit: 'ต้น' }];
+        renderMultiSpeciesUI();
+      }
+
+      handleEntryActionChange();
+      updateGasStatusUI();
+      if (!getAppsScriptUrl()) {
+        document.getElementById('gas-config-box').classList.remove('hidden');
+      }
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons({ nodes: [modal] });
+    }
+
+    let multiSpeciesItems = [];
+
+    function renderMultiSpeciesUI() {
+      const chipsContainer = document.getElementById('quick-species-chips');
+      const rowsContainer = document.getElementById('multi-species-rows');
+      if (!chipsContainer || !rowsContainer) return;
+
+      const allSpecies = getUniqueOptions('species');
+      const activeSet = new Set(multiSpeciesItems.map(i => i.species.trim()).filter(Boolean));
+
+      chipsContainer.innerHTML = allSpecies.map(sp => {
+        const isSelected = activeSet.has(sp);
+        const safeSp = sp.replace(/'/g, "\\'");
+        return `
+          <button type="button"
+                  onclick="event.stopPropagation(); toggleQuickSpeciesChip('${safeSp}')"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                      : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200'
+                  }">
+            <span>${isSelected ? '✓' : '+'}</span>
+            <span>${sp}</span>
+          </button>
+        `;
+      }).join('');
+
+      rowsContainer.innerHTML = multiSpeciesItems.map((item, idx) => {
+        const avail = getAvailableQtyForForm(item.species, null);
+        const canFillAll = avail !== null && avail > 0;
+        const maxAttr = canFillAll ? `max="${avail}"` : '';
+        const availBadge = avail !== null
+          ? `<span class="text-[11px] font-medium ${avail > 0 ? 'text-emerald-700' : 'text-rose-600'}">คงเหลือ ${fmt(avail)}</span>`
+          : '';
+        return `
+        <div class="flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:items-center bg-white p-2.5 sm:p-2 rounded-xl border border-slate-200 shadow-2xs">
+          <div class="w-full sm:col-span-5">
+            <div class="flex items-center justify-between gap-2 mb-1 sm:mb-0">
+              <span class="text-[11px] font-semibold text-slate-500 sm:hidden">ชนิดไม้ที่ ${idx + 1}</span>
+              ${availBadge ? `<div class="sm:mt-0.5 sm:pl-1">${availBadge}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="text"
+                     list="species-datalist"
+                     value="${item.species.replace(/"/g, '&quot;')}"
+                     oninput="updateSpeciesItemField(${item.id}, 'species', this.value)"
+                     placeholder="ชนิดไม้ที่ ${idx + 1}..."
+                     class="flex-1 min-w-0 px-3 py-2 sm:py-1.5 text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button type="button"
+                      onclick="event.stopPropagation(); removeSpeciesItemRow(${item.id})"
+                      title="ลบแถวนี้"
+                      class="sm:hidden shrink-0 p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200/70 transition-colors cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="w-full sm:col-span-4">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1 sm:hidden">จำนวน</label>
+            <div class="flex items-center gap-2">
+              <input type="number"
+                     inputmode="numeric"
+                     min="1"
+                     step="1"
+                     ${maxAttr}
+                     value="${item.qty}"
+                     oninput="updateSpeciesItemField(${item.id}, 'qty', this.value)"
+                     placeholder="กรอกจำนวน"
+                     class="flex-1 min-w-[7.5rem] px-3 py-2 sm:py-1.5 text-sm font-prompt font-semibold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-left sm:text-right tabular-nums" />
+              <button type="button"
+                      onclick="fillMultiSpeciesMaxQty(${item.id})"
+                      ${canFillAll ? '' : 'disabled'}
+                      title="${avail !== null ? `ใส่ยอดคงเหลือทั้งหมด (${fmt(avail)} ต้น)` : 'เลือกการดำเนินการ ประเภท และสถานที่ก่อน'}"
+                      class="shrink-0 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                        canFillAll
+                          ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-emerald-300 cursor-pointer'
+                          : 'bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed'
+                      }">
+                ทั้งหมด
+              </button>
+            </div>
+          </div>
+          <div class="w-full sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1 sm:hidden">หน่วย</label>
+            <input type="text"
+                   value="${item.unit.replace(/"/g, '&quot;')}"
+                   oninput="updateSpeciesItemField(${item.id}, 'unit', this.value)"
+                   class="w-full px-3 py-2 sm:py-1.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-left sm:text-center" />
+          </div>
+          <div class="hidden sm:flex sm:col-span-1 justify-center">
+            <button type="button"
+                    onclick="event.stopPropagation(); removeSpeciesItemRow(${item.id})"
+                    title="ลบแถวนี้"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons({ nodes: [rowsContainer] });
+    }
+
+    function toggleQuickSpeciesChip(speciesName) {
+      const existingIdx = multiSpeciesItems.findIndex(i => i.species.trim() === speciesName);
+      if (existingIdx >= 0) {
+        multiSpeciesItems.splice(existingIdx, 1);
+        if (multiSpeciesItems.length === 0) {
+          multiSpeciesItems.push({ id: Date.now(), species: '', qty: '', unit: 'ต้น' });
+        }
+      } else {
+        const emptyRow = multiSpeciesItems.find(i => !i.species.trim());
+        if (emptyRow) {
+          emptyRow.species = speciesName;
+        } else {
+          multiSpeciesItems.push({ id: Date.now() + Math.random(), species: speciesName, qty: '', unit: 'ต้น' });
+        }
+      }
+      renderMultiSpeciesUI();
+    }
+
+    function addSpeciesItemRow() {
+      multiSpeciesItems.push({ id: Date.now() + Math.random(), species: '', qty: '', unit: 'ต้น' });
+      renderMultiSpeciesUI();
+    }
+
+    function removeSpeciesItemRow(id) {
+      multiSpeciesItems = multiSpeciesItems.filter(i => i.id !== id);
+      if (multiSpeciesItems.length === 0) {
+        multiSpeciesItems.push({ id: Date.now(), species: '', qty: '', unit: 'ต้น' });
+      }
+      renderMultiSpeciesUI();
+    }
+
+    function updateSpeciesItemField(id, field, value) {
+      const item = multiSpeciesItems.find(i => i.id === id);
+      if (!item) return;
+      item[field] = value;
+      if (field === 'species') {
+        const activeSet = new Set(multiSpeciesItems.map(i => i.species.trim()).filter(Boolean));
+        const chipsContainer = document.getElementById('quick-species-chips');
+        if (chipsContainer) {
+          chipsContainer.querySelectorAll('button').forEach(btn => {
+            const spans = btn.querySelectorAll('span');
+            const label = spans[1] ? spans[1].textContent : '';
+            const isSel = activeSet.has(label);
+            btn.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+              isSel
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200'
+            }`;
+            if (spans[0]) {
+              spans[0].textContent = isSel ? '✓' : '+';
+            }
+          });
+        }
+        // อัปเดตยอดคงเหลือและปุ่ม "ทั้งหมด" ในแถวเมื่อชื่อชนิดไม้ตรงกับในระบบ
+        const knownSpecies = new Set(getUniqueOptions('species'));
+        if (knownSpecies.has(value.trim()) || value.trim() === '') {
+          renderMultiSpeciesUI();
+        }
+      }
+    }
+
+    function openEditByRowIndex(rowIndex) {
+      const target = rawRecords.find(r => r.rowIndex === rowIndex);
+      if (!target) {
+        showToast('ไม่พบข้อมูลรายการที่ต้องการแก้ไข', 'warning');
+        return;
+      }
+      openEntryModal(target);
+    }
+
+    function closeEntryModal() {
+      const modal = document.getElementById('entry-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    let refSpeciesList = [];
+
+    function parseRefSpeciesResponse(text) {
+      const jsonMatch = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
+      if (!jsonMatch || !jsonMatch[1]) return [];
+      const parsed = JSON.parse(jsonMatch[1]);
+      if (parsed.status === 'error') return [];
+
+      const rows = parsed.table.rows || [];
+      const list = [];
+      rows.forEach((row) => {
+        const cellB = row.c && row.c[1];
+        if (!cellB || cellB.v === null || cellB.v === undefined) return;
+        const val = String(cellB.f !== undefined && cellB.f !== null ? cellB.f : cellB.v).trim();
+        if (!val || val === 'รายการ' || val === 'ชนิดไม้') return;
+        if (!list.includes(val)) list.push(val);
+      });
+      return list;
+    }
+
+    async function fetchRefSpeciesData() {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        const response = await fetch(`${REF_GVIZ_URL}&_ts=${Date.now()}`, {
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        if (!response.ok) return;
+        const text = await response.text();
+        const list = parseRefSpeciesResponse(text);
+        refSpeciesList = list;
+        renderSpeciesManagerList();
+        renderAllDropdowns();
+        renderMultiSpeciesUI();
+      } catch (err) {
+        console.warn('Unable to load ref sheet species:', err && err.message);
+      }
+    }
+
+    function getManagedSpeciesCatalog() {
+      if (refSpeciesList.length > 0) {
+        return [...refSpeciesList].sort((a, b) => a.localeCompare(b, 'th'));
+      }
+      const fromSheet = new Set(rawRecords.map(r => (r.species || '').trim()).filter(Boolean));
+      return Array.from(fromSheet).sort((a, b) => a.localeCompare(b, 'th'));
+    }
+
+    function openSpeciesManagerModal() {
+      const modal = document.getElementById('species-manager-modal');
+      if (!modal) return;
+      renderSpeciesManagerList();
+      modal.classList.remove('hidden');
+      const input = document.getElementById('new-species-name-input');
+      if (input) {
+        input.value = '';
+        setTimeout(() => input.focus(), 50);
+      }
+      if (window.lucide) lucide.createIcons({ nodes: [modal] });
+    }
+
+    function closeSpeciesManagerModal() {
+      const modal = document.getElementById('species-manager-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function renderSpeciesManagerList() {
+      const listEl = document.getElementById('species-manager-list');
+      const countEl = document.getElementById('species-manager-count');
+      if (!listEl) return;
+
+      const speciesList = getManagedSpeciesCatalog();
+      const refSet = new Set(refSpeciesList);
+      if (countEl) countEl.textContent = speciesList.length;
+
+      if (speciesList.length === 0) {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">ยังไม่มีรายการชนิดกล้าไม้ในแผ่นงาน ref</div>`;
+        return;
+      }
+
+      listEl.innerHTML = speciesList.map(sp => {
+        const inRefSheet = refSet.has(sp);
+        const safeSp = sp.replace(/'/g, "\\'");
+        return `
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 transition-colors">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full ${inRefSheet ? 'bg-emerald-500' : 'bg-amber-500'} shrink-0"></span>
+              <span class="text-sm font-medium text-slate-800 truncate">${sp}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded-md ${
+                inRefSheet ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+              } shrink-0">
+                ${inRefSheet ? 'ใน ref' : 'จากชีต'}
+              </span>
+            </div>
+            <button type="button"
+                    onclick="deleteManagedSpecies('${safeSp}')"
+                    title="ลบชนิดกล้าไม้นี้ออกจากแผ่นงาน ref"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer shrink-0">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>ลบ</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons({ nodes: [listEl] });
+    }
+
+    async function sendRefSpeciesMutation(payload) {
+      const gasUrl = getAppsScriptUrl();
+      if (!gasUrl) {
+        openEntryModal();
+        const cfgBox = document.getElementById('gas-config-box');
+        if (cfgBox) cfgBox.classList.remove('hidden');
+        showToast('กรุณาวางลิงก์ Google Apps Script Web App URL ก่อนแก้ไขแผ่นงาน ref', 'warning');
+        return false;
+      }
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
+        const response = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          redirect: 'follow',
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        if (response && response.ok) {
+          const text = await response.text();
+          if (text && text.trim()) {
+            try {
+              const result = JSON.parse(text);
+              if (result && result.status === 'error') {
+                throw new Error(result.message || 'Apps Script แจ้งข้อผิดพลาด');
+              }
+            } catch (parseErr) {
+              if (parseErr && parseErr.message && parseErr.message.includes('Apps Script')) {
+                throw parseErr;
+              }
+            }
+          }
+          return true;
+        }
+        if (response && response.type === 'opaque') {
+          return true;
+        }
+        throw new Error('ไม่ได้รับการตอบกลับจาก Web App');
+      } catch (err) {
+        if (err && err.message && err.message.includes('Apps Script')) {
+          throw err;
+        }
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return true;
+      }
+    }
+
+    let pendingSpeciesAction = null;
+
+    function openConfirmSpeciesModal(actionObj) {
+      pendingSpeciesAction = actionObj;
+      const modal = document.getElementById('confirm-species-modal');
+      const iconWrap = document.getElementById('confirm-species-icon-wrap');
+      const titleEl = document.getElementById('confirm-species-title');
+      const descEl = document.getElementById('confirm-species-desc');
+      const detailEl = document.getElementById('confirm-species-detail');
+      const submitBtn = document.getElementById('confirm-species-submit-btn');
+      const submitText = document.getElementById('confirm-species-submit-text');
+      if (!modal) return;
+
+      if (actionObj.type === 'add') {
+        iconWrap.className = 'p-2.5 rounded-xl bg-emerald-100 text-emerald-700 shrink-0';
+        iconWrap.innerHTML = `<i data-lucide="plus-circle" class="w-6 h-6"></i>`;
+        titleEl.textContent = 'ยืนยันการเพิ่มชนิดกล้าไม้';
+        descEl.innerHTML = 'คุณต้องการเพิ่มชนิดกล้าไม้ใหม่ลงในแผ่นงาน <strong class="text-slate-800">ref คอลัมน์ B</strong> ใช่หรือไม่?';
+        detailEl.textContent = `ชนิดกล้าไม้: ${actionObj.name}`;
+        submitBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors cursor-pointer';
+        submitText.textContent = 'ยืนยันเพิ่มชนิดไม้';
+      } else {
+        iconWrap.className = 'p-2.5 rounded-xl bg-rose-100 text-rose-600 shrink-0';
+        iconWrap.innerHTML = `<i data-lucide="trash-2" class="w-6 h-6"></i>`;
+        titleEl.textContent = 'ยืนยันการลบชนิดกล้าไม้';
+        descEl.innerHTML = 'คุณต้องการลบชนิดกล้าไม้นี้ออกจากแผ่นงาน <strong class="text-slate-800">ref คอลัมน์ B</strong> ใช่หรือไม่?';
+        detailEl.textContent = `ชนิดกล้าไม้: ${actionObj.name}`;
+        submitBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors cursor-pointer';
+        submitText.textContent = 'ยืนยันลบชนิดไม้';
+      }
+
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons({ nodes: [modal] });
+    }
+
+    function closeConfirmSpeciesModal() {
+      pendingSpeciesAction = null;
+      const modal = document.getElementById('confirm-species-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function executeConfirmedSpeciesAction() {
+      if (!pendingSpeciesAction) return;
+      const action = pendingSpeciesAction;
+      const submitBtn = document.getElementById('confirm-species-submit-btn');
+      const origHtml = submitBtn ? submitBtn.innerHTML : '';
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin-fast"></i><span>กำลังบันทึก...</span>`;
+        if (window.lucide) lucide.createIcons({ nodes: [submitBtn] });
+      }
+
+      try {
+        if (action.type === 'add') {
+          const ok = await sendRefSpeciesMutation({
+            operation: 'add_ref_species',
+            sheetName: REF_SHEET_NAME,
+            species: action.name
+          });
+          if (!ok) {
+            closeConfirmSpeciesModal();
+            return;
+          }
+
+          if (!refSpeciesList.includes(action.name)) {
+            refSpeciesList.push(action.name);
+          }
+          const input = document.getElementById('new-species-name-input');
+          if (input) input.value = '';
+          renderSpeciesManagerList();
+          renderAllDropdowns();
+          renderMultiSpeciesUI();
+          closeConfirmSpeciesModal();
+          showToast(`เพิ่ม "${action.name}" ลงในแผ่นงาน ref คอลัมน์ B เรียบร้อยแล้ว`, 'success');
+          setTimeout(() => fetchRefSpeciesData(), 1800);
+        } else if (action.type === 'delete') {
+          const ok = await sendRefSpeciesMutation({
+            operation: 'delete_ref_species',
+            sheetName: REF_SHEET_NAME,
+            species: action.name
+          });
+          if (!ok) {
+            closeConfirmSpeciesModal();
+            return;
+          }
+
+          refSpeciesList = refSpeciesList.filter(s => s !== action.name);
+          selectedFilters.species.delete(action.name);
+          multiSpeciesItems = multiSpeciesItems.filter(i => i.species.trim() !== action.name);
+          if (multiSpeciesItems.length === 0) {
+            multiSpeciesItems.push({ id: Date.now(), species: '', qty: '', unit: 'ต้น' });
+          }
+
+          renderSpeciesManagerList();
+          renderAllDropdowns();
+          renderMultiSpeciesUI();
+          applyFiltersAndRender();
+          closeConfirmSpeciesModal();
+          showToast(`ลบ "${action.name}" ออกจากแผ่นงาน ref คอลัมน์ B เรียบร้อยแล้ว`, 'success');
+          setTimeout(() => fetchRefSpeciesData(), 1800);
+        }
+      } catch (err) {
+        const label = action.type === 'add' ? 'เพิ่มชนิดกล้าไม้ไม่สำเร็จ' : 'ลบชนิดกล้าไม้ไม่สำเร็จ';
+        showToast(`${label}: ${err && err.message ? err.message : 'กรุณาอัปเดต Code.gs ใน Apps Script'}`, 'warning');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = origHtml;
+          if (window.lucide) lucide.createIcons({ nodes: [submitBtn] });
+        }
+      }
+    }
+
+    async function handleAddCustomSpecies(event) {
+      event.preventDefault();
+      const input = document.getElementById('new-species-name-input');
+      if (!input) return;
+      const name = input.value.trim();
+      if (!name) {
+        showToast('กรุณากรอกชื่อชนิดกล้าไม้ก่อนกดเพิ่ม', 'warning');
+        return;
+      }
+
+      const currentCatalog = getManagedSpeciesCatalog();
+      if (currentCatalog.includes(name)) {
+        showToast(`มีชนิดกล้าไม้ "${name}" อยู่ในแผ่นงาน ref แล้ว`, 'warning');
+        return;
+      }
+
+      openConfirmSpeciesModal({ type: 'add', name });
+    }
+
+    async function deleteManagedSpecies(speciesName) {
+      const name = (speciesName || '').trim();
+      if (!name) return;
+
+      openConfirmSpeciesModal({ type: 'delete', name });
+    }
+
+    function resetSpeciesCatalogOverrides() {
+      fetchRefSpeciesData();
+      showToast('โหลดรายชื่อชนิดกล้าไม้ล่าสุดจากแผ่นงาน ref แล้ว', 'success');
+    }
+
+    let pendingDeleteRecord = null;
+
+    function openDeleteModal(rowIndex) {
+      const target = rawRecords.find(r => r.rowIndex === rowIndex);
+      if (!target) {
+        showToast('ไม่พบข้อมูลรายการที่ต้องการลบ', 'warning');
+        return;
+      }
+      pendingDeleteRecord = target;
+      const summary = document.getElementById('delete-item-summary');
+      summary.innerHTML = `
+        <div><strong>วันที่:</strong> ${target.date || '-'}</div>
+        <div><strong>รายการ:</strong> ${target.species} (${target.category})</div>
+        <div><strong>การดำเนินการ:</strong> ${target.action} • <strong>สถานที่:</strong> ${target.location} • <strong>จำนวน:</strong> ${fmt(target.qty)} ${target.unit}</div>
+      `;
+      const modal = document.getElementById('delete-modal');
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons({ nodes: [modal] });
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteRecord = null;
+      const modal = document.getElementById('delete-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmDeleteEntry() {
+      if (!pendingDeleteRecord) return;
+      const gasUrl = getAppsScriptUrl();
+      if (!gasUrl) {
+        closeDeleteModal();
+        openEntryModal();
+        document.getElementById('gas-config-box').classList.remove('hidden');
+        showToast('กรุณาวางลิงก์ Google Apps Script Web App URL ก่อนลบรายการ', 'warning');
+        return;
+      }
+
+      const target = pendingDeleteRecord;
+      const btn = document.getElementById('confirm-delete-btn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin-fast"></i><span>กำลังลบ...</span>`;
+      if (window.lucide) lucide.createIcons({ nodes: [btn] });
+
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            operation: 'delete',
+            rowIndex: target.rowIndex
+          })
+        });
+
+        rawRecords = rawRecords
+          .filter(r => r.rowIndex !== target.rowIndex)
+          .map(r => r.rowIndex > target.rowIndex ? { ...r, rowIndex: r.rowIndex - 1 } : r);
+
+        renderAllDropdowns();
+        applyFiltersAndRender();
+        closeDeleteModal();
+        showToast(`ลบรายการ "${target.species}" เรียบร้อยแล้ว`, 'success');
+
+        setTimeout(() => fetchSheetData(false), 1500);
+      } catch (err) {
+        console.error('Delete entry error:', err);
+        showToast('เกิดข้อผิดพลาดในการลบข้อมูล กรุณาตรวจสอบลิงก์ Apps Script', 'warning');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      }
+    }
+
+    function computeStockSnapshot(excludeRowIndex = null) {
+      const bySpecCatLoc = new Map();
+      const bySpecLoc = new Map();
+      const speciesCategories = new Map();
+
+      const addToMap = (map, key, delta) => {
+        map.set(key, (map.get(key) || 0) + delta);
+      };
+
+      for (const r of rawRecords) {
+        if (excludeRowIndex && r.rowIndex === excludeRowIndex) continue;
+        const sp = (r.species || '').trim();
+        const cat = (r.category || '').trim();
+        const loc = (r.location || '').trim();
+        const qty = Number(r.qty) || 0;
+        if (!sp || qty <= 0) continue;
+
+        if (!speciesCategories.has(sp)) speciesCategories.set(sp, new Set());
+        if (cat) speciesCategories.get(sp).add(cat);
+
+        const kSCL = `${sp}|||${cat}|||${loc}`;
+        const kSL = `${sp}|||${loc}`;
+
+        if (r.action === 'เพาะ') {
+          addToMap(bySpecCatLoc, kSCL, qty);
+          addToMap(bySpecLoc, kSL, qty);
+        } else if (r.action === 'ปลูก' || r.action === 'แจก') {
+          addToMap(bySpecCatLoc, kSCL, -qty);
+          addToMap(bySpecLoc, kSL, -qty);
+        } else if (r.action === 'สับเปลี่ยน') {
+          const srcCat = 'กล้าไม้เล็ก';
+          const dstCat = 'กล้าไม้ใหญ่';
+          addToMap(bySpecCatLoc, `${sp}|||${srcCat}|||${loc}`, -qty);
+          addToMap(bySpecCatLoc, `${sp}|||${dstCat}|||${loc}`, qty);
+          if (speciesCategories.has(sp)) speciesCategories.get(sp).add(dstCat);
+        } else if (r.action === 'โอนย้าย') {
+          const destLoc = getOppositeLocation(loc);
+          addToMap(bySpecCatLoc, kSCL, -qty);
+          addToMap(bySpecLoc, kSL, -qty);
+          if (destLoc) {
+            addToMap(bySpecCatLoc, `${sp}|||${cat}|||${destLoc}`, qty);
+            addToMap(bySpecLoc, `${sp}|||${destLoc}`, qty);
+          }
+        }
+      }
+
+      return { bySpecCatLoc, bySpecLoc, speciesCategories };
+    }
+
+    function validateCandidateEntries({ actionVal, categoryVal, locationVal, entries, excludeRowIndex = null }) {
+      const snap = computeStockSnapshot(excludeRowIndex);
+      const balSCL = new Map(snap.bySpecCatLoc);
+      const balSL = new Map(snap.bySpecLoc);
+
+      const getBalSCL = (sp, cat, loc) => balSCL.get(`${sp}|||${cat}|||${loc}`) || 0;
+      const setBalSCL = (sp, cat, loc, val) => balSCL.set(`${sp}|||${cat}|||${loc}`, val);
+      const getBalSL = (sp, loc) => balSL.get(`${sp}|||${loc}`) || 0;
+      const setBalSL = (sp, loc, val) => balSL.set(`${sp}|||${loc}`, val);
+
+      for (const item of entries) {
+        const sp = item.species.trim();
+        const qty = Number(item.qty);
+        const cat = (item.category || categoryVal || '').trim();
+        const loc = (locationVal || '').trim();
+
+        if (!sp) return 'กรุณาระบุชื่อชนิดไม้ให้ครบถ้วน';
+        if (!Number.isFinite(qty) || qty <= 0) {
+          return `จำนวนของ "${sp}" ต้องมากกว่า 0`;
+        }
+
+        if (actionVal !== 'เพาะ') {
+          const knownCats = snap.speciesCategories.get(sp);
+          if (!knownCats || knownCats.size === 0) {
+            return `ไม่พบประวัติการเพาะของ "${sp}" ในระบบ (สามารถบันทึกได้เฉพาะ "เพาะ" เพื่อเพิ่มรายการใหม่)`;
+          }
+          if (actionVal !== 'สับเปลี่ยน' && !knownCats.has(cat)) {
+            return `เลือกประเภท "${cat}" ไม่ถูกต้องสำหรับ "${sp}" (ประเภทที่มีในระบบคือ: ${Array.from(knownCats).join(', ')})`;
+          }
+        }
+
+        if (actionVal === 'ปลูก' || actionVal === 'แจก') {
+          const availCatLoc = getBalSCL(sp, cat, loc);
+          const availLoc = getBalSL(sp, loc);
+          const effectiveAvail = availCatLoc !== 0 ? availCatLoc : availLoc;
+
+          if (qty > effectiveAvail) {
+            return `ไม่สามารถบันทึกการ"${actionVal}" "${sp}" (${cat}) ที่ "${loc}" จำนวน ${fmt(qty)} ต้น ได้ เนื่องจากมียอดคงเหลือเพียง ${fmt(Math.max(0, effectiveAvail))} ต้น`;
+          }
+          setBalSCL(sp, cat, loc, availCatLoc - qty);
+          setBalSL(sp, loc, availLoc - qty);
+        } else if (actionVal === 'สับเปลี่ยน') {
+          const srcCat = 'กล้าไม้เล็ก';
+          const dstCat = 'กล้าไม้ใหญ่';
+          const availSmall = getBalSCL(sp, srcCat, loc);
+
+          if (qty > availSmall) {
+            return `ไม่สามารถบันทึกการ"สับเปลี่ยน" "${sp}" (${srcCat}) ที่ "${loc}" จำนวน ${fmt(qty)} ต้น ได้ เนื่องจากกล้าไม้เล็กที่ "${loc}" มียอดคงเหลือเพียง ${fmt(Math.max(0, availSmall))} ต้น`;
+          }
+          setBalSCL(sp, srcCat, loc, availSmall - qty);
+          setBalSCL(sp, dstCat, loc, getBalSCL(sp, dstCat, loc) + qty);
+        } else if (actionVal === 'โอนย้าย') {
+          const destLoc = getOppositeLocation(loc);
+          if (!destLoc) {
+            return `กรุณาระบุสถานที่ต้นทางให้ถูกต้อง ("สำนักงานใหม่" หรือ "สำนักงานเก่า") เพื่อโอนย้ายไปยังปลายทาง`;
+          }
+          const availSrcCatLoc = getBalSCL(sp, cat, loc);
+          if (qty > availSrcCatLoc) {
+            return `ไม่สามารถบันทึกการ"โอนย้าย" "${sp}" (${cat}) จาก "${loc}" จำนวน ${fmt(qty)} ต้น ได้ เนื่องจากมียอดคงเหลือที่ "${loc}" เพียง ${fmt(Math.max(0, availSrcCatLoc))} ต้น`;
+          }
+          setBalSCL(sp, cat, loc, availSrcCatLoc - qty);
+          setBalSCL(sp, cat, destLoc, getBalSCL(sp, cat, destLoc) + qty);
+          setBalSL(sp, loc, getBalSL(sp, loc) - qty);
+          setBalSL(sp, destLoc, getBalSL(sp, destLoc) + qty);
+        } else if (actionVal === 'เพาะ') {
+          setBalSCL(sp, cat, loc, getBalSCL(sp, cat, loc) + qty);
+          setBalSL(sp, loc, getBalSL(sp, loc) + qty);
+        }
+      }
+
+      return null;
+    }
+
+    async function submitNewEntry(event) {
+      event.preventDefault();
+      const gasUrl = getAppsScriptUrl();
+      if (!gasUrl) {
+        document.getElementById('gas-config-box').classList.remove('hidden');
+        showToast('กรุณาวางลิงก์ Google Apps Script Web App URL ก่อนบันทึก', 'warning');
+        return;
+      }
+
+      const editRowIndex = Number(document.getElementById('entry-row-index').value);
+      const isEdit = editRowIndex >= 2;
+      const commonCategory = document.getElementById('entry-category').value.trim();
+      const actionVal = document.getElementById('entry-action').value.trim();
+      const noteVal = document.getElementById('entry-note').value.trim();
+      const rawIsoDate = document.getElementById('entry-date').value.trim();
+      const dateParts = isoToThaiDateParts(rawIsoDate);
+      const commonDate = dateParts.thaiDateStr;
+      const commonLocation = document.getElementById('entry-location').value.trim();
+      const commonYear = document.getElementById('entry-year').value.trim() || dateParts.yearStr;
+
+      if (!commonCategory) {
+        document.getElementById('entry-category').focus();
+        showToast('กรุณาเลือก "ประเภทกล้าไม้" ก่อนบันทึก', 'warning');
+        return;
+      }
+      if (!actionVal) {
+        document.getElementById('entry-action').focus();
+        showToast('กรุณาเลือก "การดำเนินการ" ก่อนบันทึก', 'warning');
+        return;
+      }
+      if (!commonLocation) {
+        document.getElementById('entry-location').focus();
+        showToast('กรุณาเลือก "สถานที่" ก่อนบันทึก', 'warning');
+        return;
+      }
+      if (actionVal === 'แจก' && !noteVal) {
+        document.getElementById('entry-note').focus();
+        showToast('กรุณาระบุ "หมายเหตุ" เมื่อเลือกการดำเนินการเป็น "แจก"', 'warning');
+        return;
+      }
+
+      let payload;
+      let validBatchItems = [];
+      let itemsToValidate = [];
+
+      if (isEdit) {
+        const singleSpecies = document.getElementById('entry-species').value.trim();
+        const singleQty = Number(document.getElementById('entry-qty').value);
+        payload = {
+          operation: 'update',
+          rowIndex: editRowIndex,
+          date: commonDate,
+          species: singleSpecies,
+          category: commonCategory,
+          action: actionVal,
+          location: commonLocation,
+          qty: singleQty,
+          unit: document.getElementById('entry-unit').value.trim() || 'ต้น',
+          year: commonYear,
+          note: noteVal
+        };
+        itemsToValidate = [{ species: singleSpecies, qty: singleQty, category: commonCategory }];
+      } else {
+        validBatchItems = multiSpeciesItems
+          .map(i => ({
+            species: i.species.trim(),
+            qty: Number(i.qty),
+            unit: (i.unit || 'ต้น').trim() || 'ต้น',
+            category: commonCategory
+          }))
+          .filter(i => i.species !== '');
+
+        if (validBatchItems.length === 0) {
+          showToast('กรุณาเลือกหรือกรอกชื่อชนิดไม้อย่างน้อย 1 รายการ', 'warning');
+          return;
+        }
+        const missingQtyItem = validBatchItems.find(i => !i.qty || i.qty <= 0);
+        if (missingQtyItem) {
+          showToast(`กรุณาระบุจำนวนของ "${missingQtyItem.species}" ให้มากกว่า 0`, 'warning');
+          return;
+        }
+
+        payload = {
+          operation: 'create',
+          date: commonDate,
+          category: commonCategory,
+          action: actionVal,
+          location: commonLocation,
+          year: commonYear,
+          note: noteVal,
+          items: validBatchItems
+        };
+        itemsToValidate = validBatchItems;
+      }
+
+      const validationError = validateCandidateEntries({
+        actionVal,
+        categoryVal: commonCategory,
+        locationVal: commonLocation,
+        entries: itemsToValidate,
+        excludeRowIndex: isEdit ? editRowIndex : null
+      });
+      if (validationError) {
+        showToast(validationError, 'warning');
+        return;
+      }
+
+      pendingSaveContext = {
+        gasUrl,
+        isEdit,
+        editRowIndex,
+        payload,
+        validBatchItems,
+        itemsToValidate,
+        commonDate,
+        commonCategory,
+        actionVal,
+        commonLocation,
+        commonYear,
+        noteVal
+      };
+
+      openConfirmSaveModal(pendingSaveContext);
+    }
+
+    let pendingSaveContext = null;
+
+    function openConfirmSaveModal(ctx) {
+      const modal = document.getElementById('confirm-save-modal');
+      const summaryEl = document.getElementById('confirm-save-summary');
+      if (!modal || !summaryEl) return;
+
+      const totalQty = ctx.itemsToValidate.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+      const locationText = ctx.actionVal === 'โอนย้าย'
+        ? `${ctx.commonLocation} → ${getOppositeLocation(ctx.commonLocation) || '-'}`
+        : ctx.commonLocation;
+      const actionBadgeStyle = {
+        'เพาะ': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'ปลูก': 'bg-amber-100 text-amber-800 border-amber-200',
+        'แจก': 'bg-orange-100 text-orange-800 border-orange-200',
+        'สับเปลี่ยน': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        'โอนย้าย': 'bg-sky-100 text-sky-800 border-sky-200'
+      };
+      const badgeCls = actionBadgeStyle[ctx.actionVal] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+      const rowsHtml = ctx.itemsToValidate.map((item, idx) => `
+        <tr class="border-b border-slate-100 last:border-b-0">
+          <td class="py-2 px-3 text-slate-500">${idx + 1}</td>
+          <td class="py-2 px-3 font-semibold text-slate-800">${item.species}</td>
+          <td class="py-2 px-3 text-right font-prompt font-bold text-forest-800">${fmt(item.qty)}</td>
+          <td class="py-2 px-3 text-slate-500">${item.unit || 'ต้น'}</td>
+        </tr>
+      `).join('');
+
+      summaryEl.innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm">
+          <div>
+            <span class="text-slate-500 block text-[11px]">รูปแบบรายการ</span>
+            <strong class="text-slate-800">${ctx.isEdit ? `แก้ไขรายการ (แถวที่ ${ctx.editRowIndex})` : 'บันทึกรายการใหม่'}</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[11px]">วันที่บันทึก</span>
+            <strong class="text-slate-800">${ctx.commonDate} (ปี ${ctx.commonYear})</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[11px]">การดำเนินการ</span>
+            <span class="inline-flex items-center px-2 py-0.5 mt-0.5 rounded-md text-xs font-semibold border ${badgeCls}">${ctx.actionVal}</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[11px]">ประเภทกล้าไม้</span>
+            <strong class="text-slate-800">${ctx.commonCategory}</strong>
+          </div>
+          <div class="col-span-2">
+            <span class="text-slate-500 block text-[11px]">${ctx.actionVal === 'โอนย้าย' ? 'สถานที่ (ต้นทาง → ปลายทาง)' : 'สถานที่'}</span>
+            <strong class="text-slate-800">${locationText}</strong>
+          </div>
+          ${ctx.noteVal ? `
+            <div class="col-span-2">
+              <span class="text-slate-500 block text-[11px]">หมายเหตุ</span>
+              <span class="font-medium text-slate-800">${ctx.noteVal}</span>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead class="bg-emerald-50/90 text-forest-900 font-prompt text-xs border-b border-emerald-200/80">
+              <tr>
+                <th class="py-2 px-3 w-10">#</th>
+                <th class="py-2 px-3">ชนิดไม้</th>
+                <th class="py-2 px-3 text-right">จำนวน</th>
+                <th class="py-2 px-3 w-16">หน่วย</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+            <tfoot class="bg-slate-50 border-t border-slate-200 font-prompt font-bold text-slate-800">
+              <tr>
+                <td colspan="2" class="py-2 px-3">รวมทั้งหมด (${ctx.itemsToValidate.length} รายการ)</td>
+                <td class="py-2 px-3 text-right text-forest-800">${fmt(totalQty)}</td>
+                <td class="py-2 px-3 text-slate-500 font-normal">ต้น</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons({ nodes: [modal] });
+    }
+
+    function closeConfirmSaveModal() {
+      const modal = document.getElementById('confirm-save-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function executeConfirmedSave() {
+      if (!pendingSaveContext) return;
+      const {
+        gasUrl,
+        isEdit,
+        editRowIndex,
+        payload,
+        validBatchItems,
+        commonDate,
+        actionVal,
+        commonLocation,
+        commonYear,
+        noteVal
+      } = pendingSaveContext;
+
+      const confirmBtn = document.getElementById('confirm-save-submit-btn');
+      const btn = document.getElementById('submit-entry-btn');
+      const origConfirmHtml = confirmBtn ? confirmBtn.innerHTML : '';
+      const origHtml = btn ? btn.innerHTML : '';
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin-fast"></i><span>กำลังบันทึก...</span>`;
+        if (window.lucide) lucide.createIcons({ nodes: [confirmBtn] });
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin-fast"></i><span>กำลังบันทึก...</span>`;
+        if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      }
+
+      try {
+        let savedViaStandardFetch = false;
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 20000);
+          const response = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            redirect: 'follow',
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+
+          if (response && response.ok) {
+            const text = await response.text();
+            if (text && text.trim()) {
+              try {
+                const result = JSON.parse(text);
+                if (result && result.status === 'error') {
+                  throw new Error(result.message || 'Apps Script แจ้งข้อผิดพลาดในการบันทึก');
+                }
+              } catch (parseErr) {
+                if (parseErr && parseErr.message && parseErr.message.includes('Apps Script')) {
+                  throw parseErr;
+                }
+              }
+            }
+            savedViaStandardFetch = true;
+          } else if (response && response.type === 'opaque') {
+            savedViaStandardFetch = true;
+          }
+        } catch (standardFetchErr) {
+          if (standardFetchErr && standardFetchErr.message && standardFetchErr.message.includes('Apps Script')) {
+            throw standardFetchErr;
+          }
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          savedViaStandardFetch = true;
+        }
+
+        if (!savedViaStandardFetch) {
+          throw new Error('ไม่ได้รับการตอบกลับจาก Web App');
+        }
+
+        if (isEdit) {
+          rawRecords = rawRecords.map(r => r.rowIndex === editRowIndex ? { ...payload, rowIndex: editRowIndex } : r);
+        } else {
+          let maxRow = rawRecords.reduce((m, r) => Math.max(m, r.rowIndex || 1), 1);
+          for (const item of validBatchItems) {
+            maxRow += 1;
+            rawRecords.push({
+              rowIndex: maxRow,
+              date: commonDate,
+              species: item.species,
+              category: item.category,
+              action: actionVal,
+              location: commonLocation,
+              qty: item.qty,
+              unit: item.unit,
+              year: commonYear,
+              note: noteVal
+            });
+          }
+        }
+
+        pendingSaveContext = null;
+        closeConfirmSaveModal();
+        renderAllDropdowns();
+        applyFiltersAndRender();
+        closeEntryModal();
+        showToast(
+          isEdit
+            ? `แก้ไขรายการ "${payload.species}" เรียบร้อยแล้ว!`
+            : `บันทึกกล้าไม้ ${validBatchItems.length} ชนิดลง Sheet เรียบร้อยแล้ว!`,
+          'success'
+        );
+
+        setTimeout(() => fetchSheetData(false), 2200);
+      } catch (err) {
+        console.error('Submit entry error:', err);
+        showToast(`บันทึกไม่สำเร็จ: ${err && err.message ? err.message : 'กรุณาตรวจสอบการ Deploy Web App'}`, 'warning');
+      } finally {
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.innerHTML = origConfirmHtml;
+          if (window.lucide) lucide.createIcons({ nodes: [confirmBtn] });
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+          if (window.lucide) lucide.createIcons({ nodes: [btn] });
+        }
+      }
+    }
+
+    const FALLBACK_DATA = [
+      { rowIndex: 2, date: '10/12/69', species: 'ชิงชัน', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 438, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 3, date: '10/12/69', species: 'ดีหมี', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 464, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 4, date: '10/12/69', species: 'ตะเคียน', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 1224, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 5, date: '10/12/69', species: 'พะยูง', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 455, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 6, date: '10/12/69', species: 'เพกา', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 273, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 7, date: '10/12/69', species: 'มะค่า', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 476, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 8, date: '10/12/69', species: 'สะเดา', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 50, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 9, date: '10/12/69', species: 'สัก', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 3056, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 10, date: '10/12/69', species: 'เสี้ยว', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 414, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 11, date: '10/12/69', species: 'หวาย', category: 'กล้าหวาย', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 7200, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 12, date: '10/12/69', species: 'เหลืองอินเดีย', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 304, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 13, date: '10/12/69', species: 'สัก', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 40, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 14, date: '10/12/69', species: 'สัก', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 170, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 15, date: '10/12/69', species: 'ยางนา', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 620, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 16, date: '10/12/69', species: 'เสี้ยว', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 66, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 17, date: '10/12/69', species: 'เสี้ยว', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 140, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 18, date: '10/12/69', species: 'อินทนิล', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 54, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 19, date: '10/12/69', species: 'มะค่า', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 38, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 20, date: '10/12/69', species: 'มะค่า', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 66, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 21, date: '10/12/69', species: 'มะขามป้อม', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 42, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 22, date: '10/12/69', species: 'กัลปพฤกษ์', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 170, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 23, date: '10/12/69', species: 'มะไฟ', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 100, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 24, date: '10/12/69', species: 'หวาย', category: 'กล้าหวาย', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 4400, unit: 'ต้น', year: '2569', note: '' },
+      { rowIndex: 25, date: '10/12/69', species: 'หว้า', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 120, unit: 'ต้น', year: '2569', note: '' }
+    ];
+
+    let rawRecords = [...FALLBACK_DATA];
+    let filteredRecords = [];
+    let locationBarMode = 'grouped';
+    let matrixSort = { key: 'remaining', dir: 'desc' };
+
+    const filterConfig = [
+      { key: 'species', label: 'ชนิดไม้ (รายการ)', icon: 'trees', placeholder: 'ทุกชนิดไม้' },
+      { key: 'category', label: 'ประเภทกล้าไม้', icon: 'tag', placeholder: 'ทุกประเภท' },
+      { key: 'location', label: 'สถานที่จัดเก็บ', icon: 'map-pin', placeholder: 'ทุกสถานที่' },
+      { key: 'year', label: 'ปี (พ.ศ.)', icon: 'calendar', placeholder: 'ทุกปี' }
+    ];
+
+    const selectedFilters = {
+      species: new Set(),
+      category: new Set(),
+      location: new Set(),
+      year: new Set()
+    };
+
+    const dropdownSearchTerms = {
+      species: '',
+      category: '',
+      location: '',
+      year: ''
+    };
+
+    let openDropdownKey = null;
+
+    let charts = {
+      categoryPie: null,
+      locationCategoryBar: null
+    };
+
+    const CATEGORY_COLORS = {
+      'กล้าไม้ใหญ่': { bg: '#15803d', light: '#dcfce7', text: '#166534' },
+      'กล้าหวาย': { bg: '#d97706', light: '#fef3c7', text: '#b45309' },
+      'กล้าไม้เล็ก': { bg: '#0284c7', light: '#e0f2fe', text: '#0369a1' }
+    };
+    const FALLBACK_PALETTE = ['#0d9488', '#7c3aed', '#db2777', '#ea580c', '#4f46e5'];
+
+    function getCategoryColor(cat, index = 0) {
+      if (CATEGORY_COLORS[cat]) return CATEGORY_COLORS[cat].bg;
+      return FALLBACK_PALETTE[index % FALLBACK_PALETTE.length];
+    }
+
+    function fmt(num) {
+      return Number(num || 0).toLocaleString('th-TH');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success'
+        ? 'bg-forest-900 text-white border-emerald-500/40'
+        : 'bg-amber-900 text-white border-amber-400/40';
+      const iconName = type === 'success' ? 'check-circle' : 'alert-circle';
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${bgClass}`;
+      toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0 text-emerald-300"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      if (window.lucide) lucide.createIcons({ nodes: [toast] });
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function parseGvizResponse(text) {
+      const jsonMatch = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
+      if (!jsonMatch || !jsonMatch[1]) {
+        throw new Error('รูปแบบข้อมูลจาก Google Sheets ไม่ถูกต้อง');
+      }
+      const parsed = JSON.parse(jsonMatch[1]);
+      if (parsed.status === 'error') {
+        throw new Error(parsed.errors?.[0]?.detailed_message || 'เกิดข้อผิดพลาดในการดึงข้อมูล');
+      }
+
+      const cols = parsed.table.cols.map(c => (c.label || '').trim());
+      const rows = parsed.table.rows || [];
+
+      const idxDate = cols.findIndex(c => c.includes('วันที่'));
+      const idxSpecies = cols.findIndex(c => c.includes('รายการ'));
+      const idxCategory = cols.findIndex(c => c.includes('ประเภท'));
+      const idxAction = cols.findIndex(c => c.includes('การดำเนินการ'));
+      const idxLocation = cols.findIndex(c => c.includes('สถานที่'));
+      const idxQty = cols.findIndex(c => c.includes('จำนวน'));
+      const idxUnit = cols.findIndex(c => c.includes('หน่วย'));
+      const idxNote = cols.findIndex(c => c.includes('หมายเหตุ'));
+      const idxYear = cols.findIndex(c => c.includes('ปี'));
+
+      const getVal = (row, idx, fallbackIdx) => {
+        const i = idx >= 0 ? idx : fallbackIdx;
+        const cell = row.c?.[i];
+        if (!cell) return '';
+        return cell.f !== undefined && cell.f !== null ? String(cell.f).trim() : (cell.v !== null && cell.v !== undefined ? String(cell.v).trim() : '');
+      };
+
+      const getNum = (row, idx, fallbackIdx) => {
+        const i = idx >= 0 ? idx : fallbackIdx;
+        const cell = row.c?.[i];
+        if (!cell || cell.v === null || cell.v === undefined) return 0;
+        if (typeof cell.v === 'number') return cell.v;
+        const cleaned = String(cell.v).replace(/,/g, '').trim();
+        return parseFloat(cleaned) || 0;
+      };
+
+      const records = [];
+      const hasHeaderInRows = rows.length > 0 && getVal(rows[0], idxSpecies, 1) === 'รายการ';
+      rows.forEach((row, idx) => {
+        const sheetRowNumber = hasHeaderInRows ? idx + 1 : idx + 2;
+        const species = getVal(row, idxSpecies, 1);
+        const action = getVal(row, idxAction, 3);
+        const qty = getNum(row, idxQty, 5);
+
+        if (!species || species === 'รายการ' || !action) return;
+
+        const dateStr = getVal(row, idxDate, 0);
+        const noteStr = getVal(row, idxNote, 7);
+        let yearStr = getVal(row, idxYear, 8);
+        if (!yearStr && dateStr) {
+          const parts = dateStr.split('/');
+          if (parts.length === 3) {
+            let y = parseInt(parts[2], 10);
+            if (!isNaN(y)) {
+              if (y < 100) y += 2500;
+              else if (y < 2400) y += 543;
+              yearStr = String(y);
+            }
+          }
+        }
+
+        records.push({
+          rowIndex: sheetRowNumber,
+          date: dateStr,
+          species,
+          category: getVal(row, idxCategory, 2) || 'ไม่ระบุประเภท',
+          action,
+          location: getVal(row, idxLocation, 4) || 'ไม่ระบุสถานที่',
+          qty,
+          unit: getVal(row, idxUnit, 6) || 'ต้น',
+          year: yearStr || 'ไม่ระบุปี',
+          note: noteStr
+        });
+      });
+
+      return records;
+    }
+
+    async function fetchSheetData(isManual = false) {
+      const reloadIcon = document.getElementById('reload-icon');
+      const badge = document.getElementById('connection-badge');
+      const connText = document.getElementById('connection-text');
+
+      if (reloadIcon) reloadIcon.classList.add('animate-spin-fast');
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+        const response = await fetch(`${GVIZ_URL}&_ts=${Date.now()}`, {
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const text = await response.text();
+        const liveRecords = parseGvizResponse(text);
+
+        if (liveRecords.length > 0) {
+          rawRecords = liveRecords;
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/25 text-emerald-100 border border-emerald-300/40';
+          connText.textContent = `เชื่อมต่อ Google Sheets สด (${rawRecords.length} รายการ)`;
+          if (isManual) {
+            showToast(`โหลดข้อมูลล่าสุดสำเร็จ (${rawRecords.length} รายการ)`, 'success');
+          }
+        } else {
+          throw new Error('ไม่พบแถวข้อมูลในแผ่นงาน');
+        }
+      } catch (err) {
+        console.warn('Using embedded sheet snapshot:', err.message);
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/25 text-amber-100 border border-amber-300/40';
+        connText.textContent = `ข้อมูลชุดล่าสุด (${rawRecords.length} รายการ)`;
+        if (isManual) {
+          showToast('อัปเดตการแสดงผลจากข้อมูลชุดล่าสุดเรียบร้อย', 'warning');
+        }
+      } finally {
+        if (reloadIcon) reloadIcon.classList.remove('animate-spin-fast');
+        const now = new Date();
+        document.getElementById('last-updated-text').textContent =
+          `อัปเดตล่าสุด: ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} น.`;
+
+        pruneInvalidSelections();
+        renderAllDropdowns();
+        applyFiltersAndRender();
+        fetchRefSpeciesData();
+      }
+    }
+
+    function pruneInvalidSelections() {
+      for (const cfg of filterConfig) {
+        const validValues = new Set(rawRecords.map(r => r[cfg.key]));
+        for (const val of Array.from(selectedFilters[cfg.key])) {
+          if (!validValues.has(val)) {
+            selectedFilters[cfg.key].delete(val);
+          }
+        }
+      }
+    }
+
+    function getUniqueOptions(key) {
+      if (key === 'species') {
+        return getManagedSpeciesCatalog();
+      }
+      const set = new Set(rawRecords.map(r => r[key]).filter(Boolean));
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'th'));
+    }
+
+    function renderAllDropdowns() {
+      for (const cfg of filterConfig) {
+        renderSingleDropdown(cfg);
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSingleDropdown(cfg) {
+      const wrapper = document.getElementById(`dropdown-wrapper-${cfg.key}`);
+      if (!wrapper) return;
+      const options = getUniqueOptions(cfg.key);
+      const selected = selectedFilters[cfg.key];
+      const isOpen = openDropdownKey === cfg.key;
+      const searchTerm = dropdownSearchTerms[cfg.key].toLowerCase();
+
+      const filteredOptions = options.filter(opt => opt.toLowerCase().includes(searchTerm));
+
+      let buttonText = cfg.placeholder;
+      let badgeHtml = '';
+      if (selected.size > 0) {
+        const arr = Array.from(selected);
+        buttonText = arr.length <= 2 ? arr.join(', ') : `${arr.slice(0, 2).join(', ')} +${arr.length - 2}`;
+        badgeHtml = `<span class="ml-1.5 px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-600 text-white shrink-0">${selected.size}</span>`;
+      }
+
+      wrapper.innerHTML = `
+        <label class="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="${cfg.icon}" class="w-3.5 h-3.5 text-emerald-700"></i>
+          <span>${cfg.label}</span>
+        </label>
+        <button type="button"
+                onclick="toggleDropdown('${cfg.key}', event)"
+                class="w-full flex items-center justify-between px-3.5 py-2.5 text-left text-sm rounded-xl border transition-all cursor-pointer ${
+                  selected.size > 0
+                    ? 'bg-emerald-50/70 border-emerald-400 text-forest-950 font-semibold shadow-xs'
+                    : 'bg-slate-50/70 hover:bg-white border-slate-300 text-slate-700'
+                }">
+          <span class="truncate">${buttonText}</span>
+          <div class="flex items-center shrink-0">
+            ${badgeHtml}
+            <i data-lucide="chevron-down" class="w-4 h-4 ml-1.5 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
+          </div>
+        </button>
+
+        ${isOpen ? `
+          <div onclick="event.stopPropagation()"
+               class="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 z-40 overflow-hidden">
+            ${options.length > 5 ? `
+              <div class="p-2 border-b border-slate-100 bg-slate-50/70">
+                <div class="relative">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                  <input type="text"
+                         value="${dropdownSearchTerms[cfg.key]}"
+                         oninput="updateDropdownSearch('${cfg.key}', this.value)"
+                         placeholder="ค้นหา${cfg.label}..."
+                         class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="px-3 py-2 border-b border-slate-100 flex items-center justify-between text-xs bg-slate-50/40">
+              <button type="button"
+                      onclick="selectAllOptions('${cfg.key}')"
+                      class="font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer">
+                เลือกทั้งหมด (${options.length})
+              </button>
+              <button type="button"
+                      onclick="clearDropdownSelection('${cfg.key}')"
+                      class="text-slate-500 hover:text-rose-600 cursor-pointer">
+                ล้างที่เลือก
+              </button>
+            </div>
+
+            <div class="max-h-56 overflow-y-auto divide-y divide-slate-50 p-1">
+              ${filteredOptions.length === 0 ? `
+                <div class="py-4 text-center text-xs text-slate-400">ไม่พบรายการที่ค้นหา</div>
+              ` : filteredOptions.map(opt => {
+                const checked = selected.has(opt);
+                const safeOpt = opt.replace(/'/g, "\\'");
+                return `
+                  <label onclick="toggleOption('${cfg.key}', '${safeOpt}')"
+                         class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm cursor-pointer transition-colors ${
+                           checked ? 'bg-emerald-50 text-forest-950 font-semibold' : 'hover:bg-slate-50 text-slate-700'
+                         }">
+                    <span class="w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
+                      checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'
+                    }">
+                      ${checked ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                    </span>
+                    <span class="truncate">${opt}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function toggleDropdown(key, event) {
+      event.stopPropagation();
+      openDropdownKey = openDropdownKey === key ? null : key;
+      renderAllDropdowns();
+    }
+
+    function updateDropdownSearch(key, val) {
+      dropdownSearchTerms[key] = val;
+      const cfg = filterConfig.find(c => c.key === key);
+      if (cfg) {
+        renderSingleDropdown(cfg);
+        if (window.lucide) lucide.createIcons();
+        const input = document.querySelector(`#dropdown-wrapper-${key} input[type="text"]`);
+        if (input) {
+          input.focus();
+          input.setSelectionRange(val.length, val.length);
+        }
+      }
+    }
+
+    function toggleOption(key, val) {
+      if (selectedFilters[key].has(val)) {
+        selectedFilters[key].delete(val);
+      } else {
+        selectedFilters[key].add(val);
+      }
+      renderAllDropdowns();
+      applyFiltersAndRender();
+    }
+
+    function selectAllOptions(key) {
+      const options = getUniqueOptions(key);
+      selectedFilters[key] = new Set(options);
+      renderAllDropdowns();
+      applyFiltersAndRender();
+    }
+
+    function clearDropdownSelection(key) {
+      selectedFilters[key].clear();
+      dropdownSearchTerms[key] = '';
+      renderAllDropdowns();
+      applyFiltersAndRender();
+    }
+
+    function resetAllFilters() {
+      for (const cfg of filterConfig) {
+        selectedFilters[cfg.key].clear();
+        dropdownSearchTerms[cfg.key] = '';
+      }
+      openDropdownKey = null;
+      renderAllDropdowns();
+      applyFiltersAndRender();
+      showToast('ล้างตัวกรองทั้งหมดเรียบร้อยแล้ว', 'success');
+    }
+
+    document.addEventListener('click', () => {
+      if (openDropdownKey !== null) {
+        openDropdownKey = null;
+        renderAllDropdowns();
+      }
+    });
+
+    function renderActiveFilterChips() {
+      const bar = document.getElementById('active-filters-bar');
+      const container = document.getElementById('active-filter-chips');
+      const chips = [];
+
+      for (const cfg of filterConfig) {
+        for (const val of selectedFilters[cfg.key]) {
+          const safeVal = val.replace(/'/g, "\\'");
+          chips.push(`
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100/80 text-forest-900 border border-emerald-300/70">
+              <span class="text-emerald-700 font-semibold">${cfg.label.split(' ')[0]}:</span>
+              <span>${val}</span>
+              <button type="button"
+                      onclick="toggleOption('${cfg.key}', '${safeVal}')"
+                      class="hover:text-rose-600 ml-0.5 cursor-pointer">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            </span>
+          `);
+        }
+      }
+
+      if (chips.length > 0) {
+        bar.classList.remove('hidden');
+        container.innerHTML = chips.join('');
+        lucide.createIcons({ nodes: [container] });
+      } else {
+        bar.classList.add('hidden');
+        container.innerHTML = '';
+      }
+    }
+
+    function aggregateBy(records, keyFn) {
+      const totalTransfer = getTotalTransfer(records);
+      const map = new Map();
+      for (const r of records) {
+        const k = keyFn(r);
+        if (!map.has(k)) {
+          map.set(k, { key: k, propagated: 0, planted: 0, distributed: 0 });
+        }
+        const entry = map.get(k);
+        if (r.action === 'เพาะ') entry.propagated += r.qty;
+        else if (r.action === 'ปลูก') entry.planted += r.qty;
+        else if (r.action === 'แจก') entry.distributed += r.qty;
+      }
+      if (totalTransfer > 0 && !map.has('กล้าไม้ใหญ่')) {
+        map.set('กล้าไม้ใหญ่', { key: 'กล้าไม้ใหญ่', propagated: 0, planted: 0, distributed: 0 });
+      }
+      return Array.from(map.values()).map(item => Object.assign({}, item, {
+        remaining: computeCategoryRemaining(item.key, item.propagated, item.planted, item.distributed, totalTransfer)
+      }));
+    }
+
+    function isSmallSeedlingTransfer(r) {
+      return r.action === 'สับเปลี่ยน' && r.category === 'กล้าไม้เล็ก';
+    }
+
+    function getOppositeLocation(loc) {
+      const clean = (loc || '').trim();
+      if (clean === 'สำนักงานใหม่') return 'สำนักงานเก่า';
+      if (clean === 'สำนักงานเก่า') return 'สำนักงานใหม่';
+      return '';
+    }
+
+    function getLocationRelocationDelta(records, targetLocation, categoryFilter, speciesFilter) {
+      let delta = 0;
+      for (const r of records) {
+        if (r.action !== 'โอนย้าย') continue;
+        if (categoryFilter && r.category !== categoryFilter) continue;
+        if (speciesFilter && r.species !== speciesFilter) continue;
+
+        const src = (r.location || '').trim();
+        const dest = getOppositeLocation(src);
+        if (src === targetLocation) delta -= r.qty;
+        else if (dest === targetLocation) delta += r.qty;
+      }
+      return delta;
+    }
+
+    function getTotalTransfer(records) {
+      return records.reduce((sum, r) => isSmallSeedlingTransfer(r) ? sum + r.qty : sum, 0);
+    }
+
+    function getTransferBySpecies(records) {
+      const map = new Map();
+      for (const r of records) {
+        if (isSmallSeedlingTransfer(r)) {
+          map.set(r.species, (map.get(r.species) || 0) + r.qty);
+        }
+      }
+      return map;
+    }
+
+    function getTransferByLocation(records) {
+      const map = new Map();
+      for (const r of records) {
+        if (isSmallSeedlingTransfer(r)) {
+          map.set(r.location, (map.get(r.location) || 0) + r.qty);
+        }
+      }
+      return map;
+    }
+
+    function computeCategoryRemaining(categoryName, propagated, planted, distributed, totalTransfer) {
+      const base = propagated - planted - distributed;
+      if (categoryName === 'กล้าไม้เล็ก') return base - totalTransfer;
+      if (categoryName === 'กล้าไม้ใหญ่') return base + totalTransfer;
+      return base;
+    }
+
+    function applyFiltersAndRender() {
+      renderActiveFilterChips();
+
+      filteredRecords = rawRecords.filter(r => {
+        if (selectedFilters.species.size > 0 && !selectedFilters.species.has(r.species)) return false;
+        if (selectedFilters.category.size > 0 && !selectedFilters.category.has(r.category)) return false;
+        if (selectedFilters.location.size > 0) {
+          const matchesSource = selectedFilters.location.has(r.location);
+          const matchesDest = r.action === 'โอนย้าย' && selectedFilters.location.has(getOppositeLocation(r.location));
+          if (!matchesSource && !matchesDest) return false;
+        }
+        if (selectedFilters.year.size > 0 && !selectedFilters.year.has(r.year)) return false;
+        return true;
+      });
+
+      updateKPIs();
+      renderTop5DistributedTable();
+      renderSummaryTables();
+      updateCharts();
+      renderMatrixTable();
+      renderTransactionLogTable();
+    }
+
+    function updateKPIs() {
+      let propagated = 0, planted = 0, distributed = 0, relocateDelta = 0;
+      const activeSpecies = new Set();
+
+      for (const r of filteredRecords) {
+        if (r.action === 'เพาะ') propagated += r.qty;
+        else if (r.action === 'ปลูก') planted += r.qty;
+        else if (r.action === 'แจก') distributed += r.qty;
+        else if (r.action === 'โอนย้าย' && selectedFilters.location.size > 0) {
+          const srcIn = selectedFilters.location.has(r.location);
+          const destIn = selectedFilters.location.has(getOppositeLocation(r.location));
+          if (srcIn && !destIn) relocateDelta -= r.qty;
+          else if (!srcIn && destIn) relocateDelta += r.qty;
+        }
+        activeSpecies.add(r.species);
+      }
+
+      const transfer = getTotalTransfer(filteredRecords);
+      const remaining = propagated - planted - distributed + relocateDelta;
+      const dispatched = planted + distributed;
+      const pct = propagated > 0 ? ((remaining / propagated) * 100).toFixed(1) : '0.0';
+
+      const remainingEl = document.getElementById('kpi-remaining');
+      const remainingPctEl = document.getElementById('kpi-remaining-pct');
+      const propagatedEl = document.getElementById('kpi-propagated');
+      const transferEl = document.getElementById('kpi-transfer');
+      const dispatchedEl = document.getElementById('kpi-dispatched');
+      const plantedEl = document.getElementById('kpi-planted');
+      const distributedEl = document.getElementById('kpi-distributed');
+      const speciesCountEl = document.getElementById('kpi-species-count');
+      const byCatEl = document.getElementById('kpi-remaining-by-category');
+      const byLocEl = document.getElementById('kpi-remaining-by-location');
+
+      if (remainingEl) remainingEl.textContent = fmt(remaining);
+      if (remainingPctEl) remainingPctEl.textContent = `${pct}%`;
+      if (propagatedEl) propagatedEl.textContent = fmt(propagated);
+      if (transferEl) transferEl.textContent = fmt(transfer);
+      if (dispatchedEl) dispatchedEl.textContent = fmt(dispatched);
+      if (plantedEl) plantedEl.textContent = fmt(planted);
+      if (distributedEl) distributedEl.textContent = fmt(distributed);
+      if (speciesCountEl) speciesCountEl.textContent = fmt(activeSpecies.size);
+
+      if (byCatEl) {
+        const catBreakdown = aggregateBy(filteredRecords, r => r.category);
+        const catMap = new Map(catBreakdown.map(c => [c.key, c.remaining]));
+        const order = [
+          { full: 'กล้าไม้ใหญ่', short: 'ไม้ใหญ่' },
+          { full: 'กล้าไม้เล็ก', short: 'ไม้เล็ก' },
+          { full: 'กล้าหวาย', short: 'หวาย' }
+        ];
+        const parts = order
+          .filter(item => catMap.has(item.full) || selectedFilters.category.size === 0)
+          .map(item => `<span>${item.short}: <strong class="text-slate-700">${fmt(catMap.get(item.full) || 0)}</strong></span>`);
+        byCatEl.innerHTML = parts.join('<span class="text-slate-300">•</span>');
+      }
+
+      if (byLocEl) {
+        const locBaseMap = new Map();
+        for (const r of filteredRecords) {
+          if (!locBaseMap.has(r.location)) {
+            locBaseMap.set(r.location, { propagated: 0, planted: 0, distributed: 0 });
+          }
+          if (r.action === 'โอนย้าย') {
+            const destLoc = getOppositeLocation(r.location);
+            if (destLoc && !locBaseMap.has(destLoc)) {
+              locBaseMap.set(destLoc, { propagated: 0, planted: 0, distributed: 0 });
+            }
+          }
+          const entry = locBaseMap.get(r.location);
+          if (r.action === 'เพาะ') entry.propagated += r.qty;
+          else if (r.action === 'ปลูก') entry.planted += r.qty;
+          else if (r.action === 'แจก') entry.distributed += r.qty;
+        }
+
+        const priorityOrder = ['สำนักงานใหม่', 'สำนักงานเก่า'];
+        const allLocKeys = Array.from(new Set([
+          ...priorityOrder.filter(k => locBaseMap.has(k) || selectedFilters.location.size === 0),
+          ...Array.from(locBaseMap.keys()).filter(k => !priorityOrder.includes(k))
+        ]));
+
+        const locRows = allLocKeys.map(locName => {
+          const base = locBaseMap.get(locName) || { propagated: 0, planted: 0, distributed: 0 };
+          const relocate = getLocationRelocationDelta(filteredRecords, locName);
+          const netLoc = base.propagated - base.planted - base.distributed + relocate;
+          return { locName, netLoc };
+        });
+
+        if (locRows.length === 0) {
+          byLocEl.innerHTML = `<div class="text-xs text-slate-400">ไม่มีข้อมูลสถานที่</div>`;
+        } else {
+          byLocEl.innerHTML = locRows.map(item => `
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 pb-1 last:pb-0">
+              <span class="truncate text-slate-600 font-medium">${item.locName}</span>
+              <strong class="font-prompt text-teal-800 whitespace-nowrap">${fmt(item.netLoc)}</strong>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    function renderTop5DistributedTable() {
+      const tbody = document.getElementById('table-top5-distributed-body');
+      if (!tbody) return;
+
+      const statsMap = new Map();
+      let totalDistributedAll = 0;
+
+      for (const r of filteredRecords) {
+        const sp = (r.species || '').trim();
+        if (!sp) continue;
+        if (!statsMap.has(sp)) {
+          statsMap.set(sp, { species: sp, distributed: 0, propagated: 0, planted: 0 });
+        }
+        const entry = statsMap.get(sp);
+        if (r.action === 'แจก') {
+          entry.distributed += r.qty;
+          totalDistributedAll += r.qty;
+        } else if (r.action === 'เพาะ') {
+          entry.propagated += r.qty;
+        } else if (r.action === 'ปลูก') {
+          entry.planted += r.qty;
+        }
+      }
+
+      const top5 = Array.from(statsMap.values())
+        .filter(item => item.distributed > 0)
+        .map(item => ({
+          species: item.species,
+          distributed: item.distributed,
+          remaining: item.propagated - item.planted - item.distributed
+        }))
+        .sort((a, b) => b.distributed - a.distributed)
+        .slice(0, 5);
+
+      if (top5.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">ไม่พบข้อมูลการ "แจก" กล้าไม้ตามตัวกรองที่เลือก</td></tr>`;
+        return;
+      }
+
+      const rankBadgeStyles = [
+        'bg-amber-100 text-amber-800 border-amber-300',
+        'bg-slate-200/80 text-slate-800 border-slate-300',
+        'bg-orange-100 text-orange-900 border-orange-300',
+        'bg-slate-100 text-slate-600 border-slate-200',
+        'bg-slate-100 text-slate-600 border-slate-200'
+      ];
+
+      tbody.innerHTML = top5.map((item, idx) => {
+        const share = totalDistributedAll > 0 ? ((item.distributed / totalDistributedAll) * 100).toFixed(1) : '0.0';
+        const badgeCls = rankBadgeStyles[idx] || 'bg-slate-100 text-slate-600 border-slate-200';
+        return `
+          <tr class="hover:bg-orange-50/40 transition-colors">
+            <td class="py-2.5 px-3 sm:px-4 text-center whitespace-nowrap">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-prompt font-bold border ${badgeCls}">${idx + 1}</span>
+            </td>
+            <td class="py-2.5 px-3 sm:px-4 font-semibold text-slate-800 whitespace-nowrap">${item.species}</td>
+            <td class="py-2.5 px-2.5 sm:px-4 text-right font-prompt font-bold text-orange-700 whitespace-nowrap">${fmt(item.distributed)}</td>
+            <td class="py-2.5 px-2.5 sm:px-4 text-right text-xs font-medium text-slate-500 whitespace-nowrap">${share}%</td>
+            <td class="py-2.5 px-3 sm:px-4 text-right font-prompt font-semibold text-forest-800 whitespace-nowrap">${fmt(item.remaining)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSummaryTables() {
+      const totalTransfer = getTotalTransfer(filteredRecords);
+
+      const catBaseMap = new Map();
+      for (const r of filteredRecords) {
+        if (!catBaseMap.has(r.category)) {
+          catBaseMap.set(r.category, { key: r.category, propagated: 0, planted: 0, distributed: 0, rawTransfer: 0 });
+        }
+        const entry = catBaseMap.get(r.category);
+        if (r.action === 'เพาะ') entry.propagated += r.qty;
+        else if (r.action === 'ปลูก') entry.planted += r.qty;
+        else if (r.action === 'แจก') entry.distributed += r.qty;
+        else if (isSmallSeedlingTransfer(r)) entry.rawTransfer += r.qty;
+      }
+      if (totalTransfer > 0 && !catBaseMap.has('กล้าไม้ใหญ่')) {
+        catBaseMap.set('กล้าไม้ใหญ่', { key: 'กล้าไม้ใหญ่', propagated: 0, planted: 0, distributed: 0, rawTransfer: 0 });
+      }
+
+      const catStats = Array.from(catBaseMap.values()).map(item => {
+        let transferCol = 0;
+        if (item.key === 'กล้าไม้เล็ก') transferCol = -totalTransfer;
+        else if (item.key === 'กล้าไม้ใหญ่') transferCol = totalTransfer;
+
+        const remaining = computeCategoryRemaining(
+          item.key,
+          item.propagated,
+          item.planted,
+          item.distributed,
+          totalTransfer
+        );
+
+        return {
+          key: item.key,
+          propagated: item.propagated,
+          transfer: transferCol,
+          planted: item.planted,
+          distributed: item.distributed,
+          remaining: remaining
+        };
+      }).sort((a, b) => b.remaining - a.remaining);
+
+      renderBreakdownTable('table-by-category-body', 'table-by-category-foot', catStats, true);
+
+      const locTransferMap = getTransferByLocation(filteredRecords);
+      const locBaseMap = new Map();
+      for (const r of filteredRecords) {
+        if (!locBaseMap.has(r.location)) {
+          locBaseMap.set(r.location, { key: r.location, propagated: 0, planted: 0, distributed: 0 });
+        }
+        if (r.action === 'โอนย้าย') {
+          const destLoc = getOppositeLocation(r.location);
+          if (destLoc && !locBaseMap.has(destLoc)) {
+            locBaseMap.set(destLoc, { key: destLoc, propagated: 0, planted: 0, distributed: 0 });
+          }
+        }
+        const entry = locBaseMap.get(r.location);
+        if (r.action === 'เพาะ') entry.propagated += r.qty;
+        else if (r.action === 'ปลูก') entry.planted += r.qty;
+        else if (r.action === 'แจก') entry.distributed += r.qty;
+      }
+
+      const locStats = Array.from(locBaseMap.values()).map(item => {
+        const transferCol = locTransferMap.get(item.key) || 0;
+        const relocateDelta = getLocationRelocationDelta(filteredRecords, item.key);
+        const remaining = item.propagated - item.planted - item.distributed + relocateDelta;
+        return {
+          key: item.key,
+          propagated: item.propagated,
+          transfer: transferCol,
+          planted: item.planted,
+          distributed: item.distributed,
+          remaining: remaining
+        };
+      }).sort((a, b) => b.remaining - a.remaining);
+
+      renderBreakdownTable('table-by-location-body', 'table-by-location-foot', locStats, false);
+
+      const spTransferMap = getTransferBySpecies(filteredRecords);
+      const spBaseMap = new Map();
+      for (const r of filteredRecords) {
+        if (!spBaseMap.has(r.species)) {
+          spBaseMap.set(r.species, { key: r.species, propagated: 0, planted: 0, distributed: 0 });
+        }
+        const entry = spBaseMap.get(r.species);
+        if (r.action === 'เพาะ') entry.propagated += r.qty;
+        else if (r.action === 'ปลูก') entry.planted += r.qty;
+        else if (r.action === 'แจก') entry.distributed += r.qty;
+      }
+
+      const spStats = Array.from(spBaseMap.values()).map(item => {
+        const transferCol = spTransferMap.get(item.key) || 0;
+        const remaining = item.propagated - item.planted - item.distributed;
+        return {
+          key: item.key,
+          propagated: item.propagated,
+          transfer: transferCol,
+          planted: item.planted,
+          distributed: item.distributed,
+          remaining: remaining
+        };
+      }).sort((a, b) => b.remaining - a.remaining);
+
+      renderSpeciesTable(spStats);
+    }
+
+    function renderBreakdownTable(bodyId, footId, rows, useCategoryBadge) {
+      const tbody = document.getElementById(bodyId);
+      const tfoot = document.getElementById(footId);
+
+      const totals = rows.reduce((acc, r) => ({
+        propagated: acc.propagated + r.propagated,
+        transfer: acc.transfer + r.transfer,
+        planted: acc.planted + r.planted,
+        distributed: acc.distributed + r.distributed,
+        remaining: acc.remaining + r.remaining
+      }), { propagated: 0, transfer: 0, planted: 0, distributed: 0, remaining: 0 });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่พบรายการบันทึกตามเงื่อนไขที่เลือก</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const share = totals.remaining > 0 ? ((r.remaining / totals.remaining) * 100).toFixed(1) : '0.0';
+        const dotColor = useCategoryBadge ? getCategoryColor(r.key) : '#0d9488';
+        const transferFormatted = r.transfer > 0 ? `+${fmt(r.transfer)}` : fmt(r.transfer);
+        const transferClass = r.transfer < 0
+          ? 'text-rose-600 font-semibold'
+          : (r.transfer > 0 ? 'text-indigo-700 font-semibold' : 'text-slate-500');
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors">
+            <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-semibold text-slate-800 sticky left-0 z-10 bg-white shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
+              <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0" style="background-color: ${dotColor}"></span>
+              <span>${r.key}</span>
+            </td>
+            <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-slate-600 whitespace-nowrap">${fmt(r.propagated)}</td>
+            <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right ${transferClass} whitespace-nowrap">${transferFormatted}</td>
+            <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-slate-600 whitespace-nowrap">${fmt(r.planted)}</td>
+            <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-slate-600 whitespace-nowrap">${fmt(r.distributed)}</td>
+            <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right font-prompt font-bold text-forest-800 whitespace-nowrap">${fmt(r.remaining)}</td>
+            <td class="py-2.5 px-2 sm:py-3 sm:px-3 text-right text-[11px] sm:text-xs font-medium text-slate-500 whitespace-nowrap">${share}%</td>
+          </tr>
+        `;
+      }).join('');
+
+      const totalTransferFormatted = totals.transfer > 0 ? `+${fmt(totals.transfer)}` : fmt(totals.transfer);
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 sticky left-0 z-10 bg-emerald-50/95 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap">รวม (${rows.length})</td>
+          <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">${fmt(totals.propagated)}</td>
+          <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-indigo-800 whitespace-nowrap">${totalTransferFormatted}</td>
+          <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">${fmt(totals.planted)}</td>
+          <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">${fmt(totals.distributed)}</td>
+          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right text-sm sm:text-base whitespace-nowrap">${fmt(totals.remaining)}</td>
+          <td class="py-2.5 px-2 sm:py-3 sm:px-3 text-right text-[11px] sm:text-xs whitespace-nowrap">${totals.remaining > 0 ? '100.0%' : '0.0%'}</td>
+        </tr>
+      `;
+    }
+
+    function renderSpeciesTable(rows) {
+      const tbody = document.getElementById('table-by-species-body');
+      const tfoot = document.getElementById('table-by-species-foot');
+
+      const totals = rows.reduce((acc, r) => ({
+        propagated: acc.propagated + r.propagated,
+        transfer: acc.transfer + r.transfer,
+        out: acc.out + r.planted + r.distributed,
+        remaining: acc.remaining + r.remaining
+      }), { propagated: 0, transfer: 0, out: 0, remaining: 0 });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r) => {
+        const out = r.planted + r.distributed;
+        const share = totals.remaining > 0 ? ((r.remaining / totals.remaining) * 100).toFixed(1) : '0.0';
+        const transferClass = r.transfer > 0 ? 'text-indigo-700 font-semibold' : 'text-slate-500';
+        return `
+          <tr class="group hover:bg-slate-50/90 transition-colors">
+            <td class="py-2.5 px-3 font-semibold text-slate-800 sticky left-0 z-10 bg-white group-hover:bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] whitespace-nowrap">${r.key}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">${fmt(r.propagated)}</td>
+            <td class="py-2.5 px-3 text-right ${transferClass}">${fmt(r.transfer)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-500">${fmt(out)}</td>
+            <td class="py-2.5 px-3 text-right font-prompt font-bold text-forest-800">${fmt(r.remaining)}</td>
+            <td class="py-2.5 px-3 text-right text-xs text-slate-500">${share}%</td>
+          </tr>
+        `;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="py-3 px-3 sticky left-0 z-20 bg-emerald-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] whitespace-nowrap">รวมทั้งหมด</td>
+          <td class="py-3 px-3 text-right">${fmt(totals.propagated)}</td>
+          <td class="py-3 px-3 text-right text-indigo-800">${fmt(totals.transfer)}</td>
+          <td class="py-3 px-3 text-right">${fmt(totals.out)}</td>
+          <td class="py-3 px-3 text-right">${fmt(totals.remaining)}</td>
+          <td class="py-3 px-3 text-right text-xs">${totals.remaining > 0 ? '100%' : '0%'}</td>
+        </tr>
+      `;
+    }
+
+    function setLocationBarMode(mode) {
+      locationBarMode = mode;
+      const btnGrouped = document.getElementById('btn-bar-grouped');
+      const btnStacked = document.getElementById('btn-bar-stacked');
+
+      if (mode === 'grouped') {
+        btnGrouped.className = 'px-3 py-1 rounded-lg bg-white text-forest-800 shadow-sm font-semibold transition-all cursor-pointer';
+        btnStacked.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+      } else {
+        btnStacked.className = 'px-3 py-1 rounded-lg bg-white text-forest-800 shadow-sm font-semibold transition-all cursor-pointer';
+        btnGrouped.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+      }
+      updateLocationCategoryBarChart();
+    }
+
+    function updateCharts() {
+      updateCategoryPieChart();
+      updateLocationCategoryBarChart();
+    }
+
+    function updateCategoryPieChart() {
+      const canvas = document.getElementById('categoryPieChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const catStats = aggregateBy(filteredRecords, r => r.category)
+        .filter(c => c.remaining > 0)
+        .sort((a, b) => b.remaining - a.remaining);
+
+      const labels = catStats.map(c => c.key);
+      const data = catStats.map(c => c.remaining);
+      const colors = labels.map((l, idx) => getCategoryColor(l, idx));
+      const total = data.reduce((a, b) => a + b, 0);
+
+      if (charts.categoryPie) charts.categoryPie.destroy();
+
+      charts.categoryPie = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: data,
+            backgroundColor: colors,
+            borderColor: '#ffffff',
+            borderWidth: 3,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '56%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                font: { family: 'Prompt', size: 12 },
+                padding: 16,
+                usePointStyle: true,
+                pointStyle: 'circle'
+              }
+            },
+            tooltip: {
+              backgroundColor: '#1e293b',
+              titleFont: { family: 'Prompt', size: 13 },
+              bodyFont: { family: 'Sarabun', size: 13 },
+              callbacks: {
+                label: function(context) {
+                  const val = context.raw || 0;
+                  const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                  return ` ${context.label}: ${fmt(val)} ต้น (${pct}%)`;
+                }
+              }
+            },
+            datalabels: {
+              color: '#ffffff',
+              font: { family: 'Prompt', weight: 'bold', size: 11 },
+              formatter: function(val) {
+                if (!total || val / total < 0.05) return '';
+                return `${((val / total) * 100).toFixed(1)}%`;
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateLocationCategoryBarChart() {
+      const canvas = document.getElementById('locationCategoryBarChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const locSet = new Set(filteredRecords.map(r => r.location));
+      for (const r of filteredRecords) {
+        if (r.action === 'โอนย้าย') {
+          const dest = getOppositeLocation(r.location);
+          if (dest) locSet.add(dest);
+        }
+      }
+      const locations = Array.from(locSet).sort((a, b) => a.localeCompare(b, 'th'));
+      const categories = Array.from(new Set(filteredRecords.map(r => r.category))).sort((a, b) => a.localeCompare(b, 'th'));
+
+      const datasets = categories.map((cat, idx) => {
+        const values = locations.map(loc => {
+          let prop = 0, out = 0, locTransfer = 0;
+          for (const r of filteredRecords) {
+            if (r.location === loc) {
+              if (isSmallSeedlingTransfer(r)) locTransfer += r.qty;
+              if (r.category === cat) {
+                if (r.action === 'เพาะ') prop += r.qty;
+                else if (r.action === 'ปลูก' || r.action === 'แจก') out += r.qty;
+              }
+            }
+          }
+          const relocateDelta = getLocationRelocationDelta(filteredRecords, loc, cat);
+          const adjusted = computeCategoryRemaining(cat, prop, out, 0, locTransfer) + relocateDelta;
+          return Math.max(0, adjusted);
+        });
+
+        return {
+          label: cat,
+          data: values,
+          backgroundColor: getCategoryColor(cat, idx),
+          borderRadius: 6,
+          maxBarThickness: 54
+        };
+      });
+
+      const isStacked = locationBarMode === 'stacked';
+
+      if (charts.locationCategoryBar) charts.locationCategoryBar.destroy();
+
+      charts.locationCategoryBar = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: locations, datasets: datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              stacked: isStacked,
+              grid: { display: false },
+              ticks: { font: { family: 'Prompt', size: 12, weight: '600' }, color: '#334155' }
+            },
+            y: {
+              stacked: isStacked,
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { family: 'Sarabun', size: 11 },
+                callback: function(v) { return fmt(v); }
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { font: { family: 'Prompt', size: 12 }, usePointStyle: true, pointStyle: 'circle' }
+            },
+            tooltip: {
+              backgroundColor: '#1e293b',
+              callbacks: {
+                label: function(context) { return ` ${context.dataset.label}: ${fmt(context.raw)} ต้น`; }
+              }
+            },
+            datalabels: {
+              display: function(context) { return context.dataset.data[context.dataIndex] > 0; },
+              color: isStacked ? '#ffffff' : '#1e293b',
+              anchor: isStacked ? 'center' : 'end',
+              align: isStacked ? 'center' : 'top',
+              font: { family: 'Prompt', size: 10, weight: 'bold' },
+              formatter: function(val) { return fmt(val); }
+            }
+          }
+        }
+      });
+    }
+
+    function clearMatrixSearch() {
+      const input = document.getElementById('matrix-search-input');
+      input.value = '';
+      renderMatrixTable();
+    }
+
+    function sortMatrixBy(key) {
+      if (matrixSort.key === key) {
+        matrixSort.dir = matrixSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        matrixSort.key = key;
+        matrixSort.dir = key === 'species' ? 'asc' : 'desc';
+      }
+      renderMatrixTable();
+    }
+
+    function getMatrixRows() {
+      const targetLocations = ['สำนักงานใหม่', 'สำนักงานเก่า'];
+      const targetCategories = ['กล้าไม้เล็ก', 'กล้าไม้ใหญ่', 'กล้าหวาย'];
+      const map = new Map();
+
+      for (const r of filteredRecords) {
+        if (!map.has(r.species)) {
+          const grid = {};
+          targetLocations.forEach(function(loc) {
+            grid[loc] = { 'กล้าไม้เล็ก': 0, 'กล้าไม้ใหญ่': 0, 'กล้าหวาย': 0 };
+          });
+          map.set(r.species, {
+            species: r.species,
+            grid: grid,
+            totalRemaining: 0
+          });
+        }
+        const item = map.get(r.species);
+        const loc = (r.location || '').trim();
+        const cat = (r.category || '').trim();
+        const qty = Number(r.qty) || 0;
+
+        if (r.action === 'เพาะ') {
+          if (item.grid[loc] && targetCategories.indexOf(cat) !== -1) {
+            item.grid[loc][cat] += qty;
+          }
+        } else if (r.action === 'ปลูก' || r.action === 'แจก') {
+          if (item.grid[loc] && targetCategories.indexOf(cat) !== -1) {
+            item.grid[loc][cat] -= qty;
+          }
+        } else if (r.action === 'สับเปลี่ยน') {
+          if (item.grid[loc]) {
+            item.grid[loc]['กล้าไม้เล็ก'] -= qty;
+            item.grid[loc]['กล้าไม้ใหญ่'] += qty;
+          }
+        } else if (r.action === 'โอนย้าย') {
+          const destLoc = getOppositeLocation(loc);
+          if (item.grid[loc] && targetCategories.indexOf(cat) !== -1) {
+            item.grid[loc][cat] -= qty;
+          }
+          if (item.grid[destLoc] && targetCategories.indexOf(cat) !== -1) {
+            item.grid[destLoc][cat] += qty;
+          }
+        }
+      }
+
+      const rows = Array.from(map.values()).map(function(item) {
+        const newSum = targetCategories.reduce(function(acc, c) {
+          return acc + (item.grid['สำนักงานใหม่'][c] || 0);
+        }, 0);
+        const oldSum = targetCategories.reduce(function(acc, c) {
+          return acc + (item.grid['สำนักงานเก่า'][c] || 0);
+        }, 0);
+        return {
+          species: item.species,
+          grid: item.grid,
+          newTotal: newSum,
+          oldTotal: oldSum,
+          remaining: newSum + oldSum
+        };
+      });
+
+      return {
+        locations: targetLocations,
+        categories: targetCategories,
+        rows: rows
+      };
+    }
+
+    function renderMatrixTable() {
+      const searchInput = document.getElementById('matrix-search-input');
+      const clearBtn = document.getElementById('clear-search-btn');
+      const query = (searchInput.value || '').trim().toLowerCase();
+
+      if (query) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      const matrixData = getMatrixRows();
+      const locations = matrixData.locations;
+      const categories = matrixData.categories;
+      const rows = matrixData.rows;
+
+      let displayRows = rows.filter(function(r) {
+        if (!query) return true;
+        return r.species.toLowerCase().includes(query);
+      });
+
+      displayRows.sort(function(a, b) {
+        let valA, valB;
+        if (matrixSort.key === 'species') {
+          valA = a.species;
+          valB = b.species;
+          return matrixSort.dir === 'asc' ? valA.localeCompare(valB, 'th') : valB.localeCompare(valA, 'th');
+        } else if (matrixSort.key.startsWith('cell:')) {
+          const parts = matrixSort.key.split(':');
+          const locName = parts[1];
+          const subKey = parts[2];
+          valA = subKey === 'total'
+            ? (locName === 'สำนักงานใหม่' ? a.newTotal : a.oldTotal)
+            : (a.grid[locName] ? (a.grid[locName][subKey] || 0) : 0);
+          valB = subKey === 'total'
+            ? (locName === 'สำนักงานใหม่' ? b.newTotal : b.oldTotal)
+            : (b.grid[locName] ? (b.grid[locName][subKey] || 0) : 0);
+        } else {
+          valA = a[matrixSort.key] || 0;
+          valB = b[matrixSort.key] || 0;
+        }
+        return matrixSort.dir === 'asc' ? valA - valB : valB - valA;
+      });
+
+      const thead = document.getElementById('matrix-table-head');
+      const tbody = document.getElementById('matrix-table-body');
+      const tfoot = document.getElementById('matrix-table-foot');
+
+      thead.innerHTML = `
+        <tr class="bg-emerald-50/90 text-forest-900 border-b border-emerald-200/80">
+          <th rowspan="2" onclick="sortMatrixBy('species')" class="py-3 px-4 sticky left-0 z-30 bg-emerald-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] cursor-pointer hover:bg-emerald-100/70 select-none align-middle whitespace-nowrap border-r border-emerald-200/80">
+            <div class="flex items-center gap-1.5">
+              <span>ชนิดไม้</span>
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-emerald-700"></i>
+            </div>
+          </th>
+          <th rowspan="2" onclick="sortMatrixBy('remaining')" class="py-3 px-4 text-center bg-emerald-100/70 text-forest-900 cursor-pointer hover:bg-emerald-100 select-none align-middle whitespace-nowrap border-r border-emerald-200/80">
+            <div class="inline-flex flex-col items-center justify-center leading-tight font-bold">
+              <span>ยอดคงเหลือ</span>
+              <span>รวม (ต้น)</span>
+            </div>
+          </th>
+          <th colspan="4" class="py-2.5 px-3 text-center bg-slate-50/90 text-slate-800 border-r border-slate-200 font-semibold">
+            <div class="inline-flex items-center justify-center gap-1.5">
+              <i data-lucide="building-2" class="w-4 h-4 text-emerald-700"></i>
+              <span>สำนักงานใหม่</span>
+            </div>
+          </th>
+          <th colspan="4" class="py-2.5 px-3 text-center bg-slate-50/90 text-slate-800 font-semibold">
+            <div class="inline-flex items-center justify-center gap-1.5">
+              <i data-lucide="home" class="w-4 h-4 text-teal-700"></i>
+              <span>สำนักงานเก่า</span>
+            </div>
+          </th>
+        </tr>
+        <tr class="bg-slate-50 text-slate-600 border-b-2 border-slate-200 text-[11px] sm:text-xs">
+          ${locations.map(function(loc) {
+            const safeLoc = loc.replace(/'/g, "\\'");
+            return categories.map(function(cat) {
+              return `
+                <th onclick="sortMatrixBy('cell:${safeLoc}:${cat}')" class="py-2 px-2.5 text-center cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap border-r border-slate-200/70 font-medium">
+                  ${cat}
+                </th>
+              `;
+            }).join('') + `
+              <th onclick="sortMatrixBy('cell:${safeLoc}:total')" class="py-2 px-2.5 text-center bg-slate-100/80 cursor-pointer hover:bg-slate-200/70 select-none whitespace-nowrap border-r border-slate-200 font-semibold text-slate-800">
+                รวม
+              </th>
+            `;
+          }).join('')}
+        </tr>
+      `;
+
+      if (displayRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400">ไม่พบชนิดไม้ที่ตรงกับคำค้นหา "${searchInput.value}"</td></tr>`;
+        tfoot.innerHTML = '';
+        lucide.createIcons({ nodes: [thead] });
+        return;
+      }
+
+      const footTotals = {
+        'สำนักงานใหม่': { 'กล้าไม้เล็ก': 0, 'กล้าไม้ใหญ่': 0, 'กล้าหวาย': 0, total: 0 },
+        'สำนักงานเก่า': { 'กล้าไม้เล็ก': 0, 'กล้าไม้ใหญ่': 0, 'กล้าหวาย': 0, total: 0 },
+        grandTotal: 0
+      };
+
+      tbody.innerHTML = displayRows.map(function(r) {
+        locations.forEach(function(loc) {
+          categories.forEach(function(cat) {
+            footTotals[loc][cat] += (r.grid[loc][cat] || 0);
+          });
+        });
+        footTotals['สำนักงานใหม่'].total += r.newTotal;
+        footTotals['สำนักงานเก่า'].total += r.oldTotal;
+        footTotals.grandTotal += r.remaining;
+
+        const renderLocCells = function(locName, locSum) {
+          const catCells = categories.map(function(cat) {
+            const val = r.grid[locName][cat] || 0;
+            return `
+              <td class="py-2.5 px-2.5 text-right border-r border-slate-100 whitespace-nowrap ${val > 0 ? 'text-slate-700 font-medium' : (val < 0 ? 'text-rose-600 font-medium' : 'text-slate-300')}">
+                ${val !== 0 ? fmt(val) : '—'}
+              </td>
+            `;
+          }).join('');
+
+          return catCells + `
+            <td class="py-2.5 px-2.5 text-right font-prompt font-semibold bg-slate-50/80 text-slate-800 border-r border-slate-200 whitespace-nowrap">
+              ${locSum !== 0 ? fmt(locSum) : '—'}
+            </td>
+          `;
+        };
+
+        return `
+          <tr class="group hover:bg-emerald-50/40 transition-colors">
+            <td class="py-2.5 px-4 font-bold text-slate-800 sticky left-0 z-20 bg-white group-hover:bg-emerald-50/90 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] border-r border-slate-200 whitespace-nowrap">
+              ${r.species}
+            </td>
+            <td class="py-2.5 px-4 text-right font-prompt font-bold text-forest-800 bg-emerald-50/50 border-r border-slate-200 whitespace-nowrap">
+              ${fmt(r.remaining)}
+            </td>
+            ${renderLocCells('สำนักงานใหม่', r.newTotal)}
+            ${renderLocCells('สำนักงานเก่า', r.oldTotal)}
+          </tr>
+        `;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="py-3 px-4 sticky left-0 z-20 bg-emerald-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] border-r border-emerald-200 whitespace-nowrap">
+            รวมทั้งหมด
+          </td>
+          <td class="py-3 px-4 text-right text-base text-forest-900 bg-emerald-100/90 border-r border-emerald-200 whitespace-nowrap">${fmt(footTotals.grandTotal)}</td>
+          ${locations.map(function(loc) {
+            return categories.map(function(cat) {
+              return `<td class="py-3 px-2.5 text-right border-r border-emerald-200/70 whitespace-nowrap">${fmt(footTotals[loc][cat])}</td>`;
+            }).join('') + `
+              <td class="py-3 px-2.5 text-right bg-emerald-100/70 border-r border-emerald-200 whitespace-nowrap">${fmt(footTotals[loc].total)}</td>
+            `;
+          }).join('')}
+        </tr>
+      `;
+
+      lucide.createIcons({ nodes: [thead] });
+    }
+
+    function renderTransactionLogTable() {
+      const tbody = document.getElementById('transaction-log-body');
+      if (!tbody) return;
+
+      const logSearchEl = document.getElementById('log-search-input');
+      const query = (logSearchEl ? logSearchEl.value : '').trim().toLowerCase();
+
+      const rows = filteredRecords
+        .filter(r => {
+          if (!query) return true;
+          return (
+            (r.date || '').toLowerCase().includes(query) ||
+            (r.species || '').toLowerCase().includes(query) ||
+            (r.category || '').toLowerCase().includes(query) ||
+            (r.action || '').toLowerCase().includes(query) ||
+            (r.location || '').toLowerCase().includes(query) ||
+            (r.year || '').toLowerCase().includes(query) ||
+            (r.note || '').toLowerCase().includes(query)
+          );
+        })
+        .sort((a, b) => (b.rowIndex || 0) - (a.rowIndex || 0));
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">ไม่พบรายการบันทึกตามเงื่อนไขที่เลือก</td></tr>`;
+        return;
+      }
+
+      const actionBadgeStyle = {
+        'เพาะ': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'ปลูก': 'bg-amber-100 text-amber-800 border-amber-200',
+        'แจก': 'bg-orange-100 text-orange-800 border-orange-200',
+        'สับเปลี่ยน': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        'โอนย้าย': 'bg-sky-100 text-sky-800 border-sky-200'
+      };
+
+      tbody.innerHTML = rows.map(r => {
+        const badgeCls = actionBadgeStyle[r.action] || 'bg-slate-100 text-slate-700 border-slate-200';
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${r.date || '-'}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${r.species}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-600">${r.category}</td>
+            <td class="py-2.5 px-3">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${badgeCls}">${r.action}</span>
+            </td>
+            <td class="py-2.5 px-3 text-slate-700">${r.location}</td>
+            <td class="py-2.5 px-3 text-right font-prompt font-semibold text-slate-800">${fmt(r.qty)} <span class="text-xs font-normal text-slate-400">${r.unit}</span></td>
+            <td class="py-2.5 px-3 text-xs text-slate-600 max-w-[200px] truncate" title="${(r.note || '').replace(/"/g, '&quot;')}">${r.note || '—'}</td>
+            <td class="py-2.5 px-4 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button"
+                        onclick="openEditByRowIndex(${r.rowIndex})"
+                        title="แก้ไขรายการแถวที่ ${r.rowIndex}"
+                        class="p-1.5 rounded-lg text-sky-700 hover:bg-sky-50 border border-transparent hover:border-sky-200 transition-colors cursor-pointer">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button"
+                        onclick="openDeleteModal(${r.rowIndex})"
+                        title="ลบรายการแถวที่ ${r.rowIndex}"
+                        class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons({ nodes: [tbody] });
+    }
+
+    function exportFilteredCSV() {
+      const matrixData = getMatrixRows();
+      const locations = matrixData.locations;
+      const categories = matrixData.categories;
+      const rows = matrixData.rows;
+      const query = (document.getElementById('matrix-search-input').value || '').trim().toLowerCase();
+      const displayRows = rows
+        .filter(function(r) {
+          return !query || r.species.toLowerCase().includes(query);
+        })
+        .sort(function(a, b) { return b.remaining - a.remaining; });
+
+      const headers = [
+        'ลำดับ',
+        'ชนิดไม้',
+        'สำนักงานใหม่ - กล้าไม้เล็ก',
+        'สำนักงานใหม่ - กล้าไม้ใหญ่',
+        'สำนักงานใหม่ - กล้าหวาย',
+        'สำนักงานใหม่ - รวม',
+        'สำนักงานเก่า - กล้าไม้เล็ก',
+        'สำนักงานเก่า - กล้าไม้ใหญ่',
+        'สำนักงานเก่า - กล้าหวาย',
+        'สำนักงานเก่า - รวม',
+        'ยอดคงเหลือรวม (ต้น)'
+      ];
+      const csvLines = [headers.join(',')];
+
+      displayRows.forEach(function(r, idx) {
+        const line = [
+          idx + 1,
+          `"${r.species}"`,
+          r.grid['สำนักงานใหม่']['กล้าไม้เล็ก'] || 0,
+          r.grid['สำนักงานใหม่']['กล้าไม้ใหญ่'] || 0,
+          r.grid['สำนักงานใหม่']['กล้าหวาย'] || 0,
+          r.newTotal,
+          r.grid['สำนักงานเก่า']['กล้าไม้เล็ก'] || 0,
+          r.grid['สำนักงานเก่า']['กล้าไม้ใหญ่'] || 0,
+          r.grid['สำนักงานเก่า']['กล้าหวาย'] || 0,
+          r.oldTotal,
+          r.remaining
+        ];
+        csvLines.push(line.join(','));
+      });
+
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `รายงานสรุปยอดกล้าไม้_แม่นาไทร_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('ส่งออกไฟล์รายงาน CSV เรียบร้อยแล้ว', 'success');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      updateGasStatusUI();
+      renderAllDropdowns();
+      applyFiltersAndRender();
+      fetchRefSpeciesData();
+      fetchSheetData(false);
+    });
+  </script>
+</body>
+</html>
