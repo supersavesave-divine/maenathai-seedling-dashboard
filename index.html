@@ -1068,7 +1068,7 @@
 
       const redirectUri = `${window.location.origin}${window.location.pathname}`;
       const authUrl = new URL('https://access.line.me/oauth2/v2.1/authorize');
-      authUrl.searchParams.set('response_type', 'id_token');
+      authUrl.searchParams.set('response_type', 'code');
       authUrl.searchParams.set('client_id', channelId);
       authUrl.searchParams.set('redirect_uri', redirectUri);
       authUrl.searchParams.set('state', state);
@@ -1078,41 +1078,80 @@
       window.location.href = authUrl.toString();
     }
 
-    function handleLineCallbackFromUrl() {
+    async function handleLineCallbackFromUrl() {
       try {
-        const hash = (window.location.hash || '').replace(/^#/, '');
-        if (!hash || !hash.includes('id_token=')) return;
-        const params = new URLSearchParams(hash);
-        const idToken = params.get('id_token');
-        const returnedState = params.get('state');
+        const searchParams = new URLSearchParams(window.location.search || '');
+        const code = searchParams.get('code');
+        const errorParam = searchParams.get('error');
+        const errorDesc = searchParams.get('error_description');
+
+        if (errorParam) {
+          showToast(`LINE Login ไม่สำเร็จ: ${errorDesc || errorParam}`, 'warning');
+          searchParams.delete('error');
+          searchParams.delete('error_description');
+          searchParams.delete('state');
+          const cleanSearch = searchParams.toString();
+          history.replaceState(null, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : '') + window.location.hash);
+          return;
+        }
+
+        if (!code) return;
+
+        const returnedState = searchParams.get('state');
         const expectedState = sessionStorage.getItem(LINE_STATE_STORAGE_KEY);
-        if (!idToken) return;
         if (expectedState && returnedState && expectedState !== returnedState) {
           showToast('สถานะการล็อกอิน LINE ไม่ตรงกัน กรุณาลองใหม่อีกครั้ง', 'warning');
           return;
         }
-        const claims = decodeJwtPayload(idToken);
-        if (!claims || !claims.sub) return;
 
+        const redirectUri = `${window.location.origin}${window.location.pathname}`;
+
+        // ล้าง code ออกจาก URL ทันทีเพื่อป้องกันการเรียกซ้ำ
+        searchParams.delete('code');
+        searchParams.delete('state');
+        const cleanSearch = searchParams.toString();
+        history.replaceState(null, '', window.location.pathname + (cleanSearch ? `?${cleanSearch}` : '') + window.location.hash);
+
+        const gasUrl = getAppsScriptUrl();
+        if (!gasUrl) {
+          showToast('ไม่พบ Web App URL สำหรับแลก LINE Token', 'warning');
+          return;
+        }
+
+        showToast('กำลังยืนยันตัวตนกับ LINE...', 'success');
+
+        const response = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            operation: 'line_token_exchange',
+            code: code,
+            redirectUri: redirectUri,
+            clientId: getLineChannelId()
+          }),
+          redirect: 'follow'
+        });
+
+        const result = await response.json();
+        if (!result || result.status !== 'success' || !result.userId) {
+          showToast(result?.message || 'การยืนยันตัวตน LINE ไม่สำเร็จ', 'warning');
+          return;
+        }
+
+        const claims = decodeJwtPayload(result.idToken) || {};
         const sess = {
-          userId: String(claims.sub),
-          displayName: String(claims.name || 'เจ้าหน้าที่ LINE'),
-          pictureUrl: String(claims.picture || ''),
-          idToken: idToken,
-          exp: Number(claims.exp || (Math.floor(Date.now() / 1000) + 3600))
+          userId: String(result.userId),
+          displayName: String(result.displayName || claims.name || 'เจ้าหน้าที่ LINE'),
+          pictureUrl: String(result.pictureUrl || claims.picture || ''),
+          idToken: result.idToken,
+          exp: Number(result.exp || claims.exp || (Math.floor(Date.now() / 1000) + 3600))
         };
         saveLineSession(sess);
-
-        // ล้าง id_token ออกจาก URL hash เพื่อความปลอดภัย
-        params.delete('id_token');
-        params.delete('state');
-        const cleanHash = params.toString();
-        history.replaceState(null, '', window.location.pathname + window.location.search + (cleanHash ? `#${cleanHash}` : ''));
-
         renderLineAuthUI();
         showToast(`เข้าสู่ระบบด้วย LINE สำเร็จ: ${sess.displayName}`, 'success');
       } catch (e) {
         console.warn('LINE callback parse error:', e);
+        showToast('ไม่สามารถแลก LINE Token ได้ กรุณาตรวจสอบ LINE_CHANNEL_SECRET ใน Code.gs', 'warning');
       }
     }
 
