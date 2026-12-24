@@ -495,7 +495,7 @@
           </div>
           <div>
             <h2 class="text-sm sm:text-base font-bold text-slate-800 leading-snug">ตัวกรองข้อมูล (Multi-Select Filters)</h2>
-            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">เลือกได้หลายตัวเลือกในแต่ละหมวด ตัวเลข ตาราง และกราฟจะอัปเดตทันที</p>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">เลือกได้หลายตัวเลือกในแต่ละหมวด (เมื่อกรองรายปี ระบบจะคำนวณยอดยกมาจากปีก่อนหน้าให้อัตโนมัติ)</p>
           </div>
         </div>
         <button onclick="resetAllFilters()"
@@ -505,10 +505,11 @@
         </button>
       </div>
 
-      <!-- 4 Multi-Select Dropdowns Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" id="filters-grid">
+      <!-- 5 Multi-Select Dropdowns Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5" id="filters-grid">
         <div class="relative" id="dropdown-wrapper-species"></div>
         <div class="relative" id="dropdown-wrapper-category"></div>
+        <div class="relative" id="dropdown-wrapper-action"></div>
         <div class="relative" id="dropdown-wrapper-location"></div>
         <div class="relative" id="dropdown-wrapper-year"></div>
       </div>
@@ -532,10 +533,11 @@
           <div class="min-w-0 flex-1">
             <p class="text-[11px] sm:text-sm font-medium text-slate-500">ยอดคงเหลือสุทธิ</p>
             <h3 id="kpi-remaining" class="text-xl sm:text-3xl font-bold text-forest-800 mt-1 sm:mt-1.5 tracking-tight truncate">0</h3>
+            <div id="kpi-carryover-hint" class="hidden mt-1 text-[10px] sm:text-[11px] font-medium text-sky-700 bg-sky-50 border border-sky-200/70 rounded-md px-1.5 py-0.5 inline-block"></div>
             <div id="kpi-remaining-by-category" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] text-slate-600 leading-tight"></div>
             <p class="text-[11px] sm:text-xs text-slate-500 mt-1.5 flex flex-wrap items-center gap-1">
               <span id="kpi-remaining-pct" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-100 text-emerald-800">100%</span>
-              <span>ของยอดเพาะ</span>
+              <span id="kpi-remaining-pct-label">ของยอดเพาะ</span>
             </p>
           </div>
           <div class="p-1.5 sm:p-2 -mr-1 -mt-1 rounded-lg bg-emerald-600 text-white shadow-sm shrink-0">
@@ -625,7 +627,7 @@
               <i data-lucide="trophy" class="w-4 h-4 text-orange-600 shrink-0"></i>
               <span>5 อันดับกล้าไม้ที่แจกมากที่สุด</span>
             </h3>
-            <p class="text-[11px] sm:text-xs text-slate-500 truncate">จัดอันดับจากยอดการดำเนินการ "แจก" ตามตัวกรองที่เลือก</p>
+            <p class="text-[11px] sm:text-xs text-slate-500 truncate">จัดอันดับจากยอดการดำเนินการ "แจก" ตามตัวกรองที่เลือก (ยอดคงเหลือรวมยอดยกมาแล้ว)</p>
           </div>
         </div>
         <span class="text-[10px] sm:text-xs font-medium px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-orange-100/80 text-orange-800 border border-orange-200/70 shrink-0">Top 5 • หน่วย: ต้น</span>
@@ -654,7 +656,7 @@
             <span class="w-2 h-5 sm:w-2.5 sm:h-6 rounded-full bg-emerald-600 shrink-0"></span>
             <div class="min-w-0">
               <h3 class="text-sm sm:text-base font-bold text-slate-800 truncate">ตารางยอดคงเหลือตามประเภท</h3>
-              <p class="text-[11px] sm:text-xs text-slate-500 truncate">สรุปยอดเพาะ สับเปลี่ยน ปลูก แจก และคงเหลือสุทธิ</p>
+              <p class="text-[11px] sm:text-xs text-slate-500 truncate">สรุปยอดเพาะ สับเปลี่ยน ปลูก แจก และคงเหลือสุทธิ (รวมยอดยกมา)</p>
             </div>
           </div>
           <span class="text-[10px] sm:text-xs font-medium px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60 shrink-0">หน่วย: ต้น</span>
@@ -684,7 +686,7 @@
             <span class="w-2 h-5 sm:w-2.5 sm:h-6 rounded-full bg-teal-600 shrink-0"></span>
             <div class="min-w-0">
               <h3 class="text-sm sm:text-base font-bold text-slate-800 truncate">ตารางยอดคงเหลือตามสถานที่</h3>
-              <p class="text-[11px] sm:text-xs text-slate-500 truncate">สรุปยอดเพาะ สับเปลี่ยน ปลูก แจก และคงเหลือสุทธิ</p>
+              <p class="text-[11px] sm:text-xs text-slate-500 truncate">สรุปยอดเพาะ สับเปลี่ยน ปลูก แจก และคงเหลือสุทธิ (รวมยอดยกมา)</p>
             </div>
           </div>
           <span class="text-[10px] sm:text-xs font-medium px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200/60 shrink-0">หน่วย: ต้น</span>
@@ -759,7 +761,7 @@
           <span class="w-2.5 h-6 rounded-full bg-forest-700"></span>
           <div>
             <h3 class="text-base font-bold text-slate-800">ตารางคงเหลือตามชนิดไม้</h3>
-            <p class="text-xs text-slate-500">เรียงลำดับยอดคงเหลือ พร้อมแถวรวมทั้งหมดด้านล่าง</p>
+            <p class="text-xs text-slate-500">เรียงลำดับยอดคงเหลือ พร้อมแถวรวมทั้งหมดด้านล่าง (รวมยอดยกมาจากปีก่อนหน้า)</p>
           </div>
         </div>
         <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/60">หน่วย: ต้น</span>
@@ -790,7 +792,7 @@
             <i data-lucide="table-2" class="w-5 h-5 text-emerald-600"></i>
             ตารางรายละเอียดชนิดไม้ × สถานที่ (Matrix View)
           </h3>
-          <p class="text-xs text-slate-500 mt-0.5">แสดงยอดคงเหลือแยกตามสถานที่ของกล้าไม้แต่ละชนิด พร้อมช่องค้นหาและปุ่มส่งออกไฟล์</p>
+          <p class="text-xs text-slate-500 mt-0.5">แสดงยอดคงเหลือแยกตามสถานที่ของกล้าไม้แต่ละชนิด พร้อมช่องค้นหาและปุ่มส่งออกไฟล์ (รวมยอดยกมา)</p>
         </div>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -905,9 +907,7 @@
         if (rawHash.startsWith(GAS_HASH_PREFIX)) {
           return decodeURIComponent(rawHash.slice(GAS_HASH_PREFIX.length)).trim();
         }
-      } catch (e) {
-        // Ignore hash parsing restrictions
-      }
+      } catch (e) {}
       return '';
     }
 
@@ -916,11 +916,8 @@
         const clean = (url || '').trim();
         const rawHash = (window.location.hash || '').replace(/^#/, '');
         const params = new URLSearchParams(rawHash);
-        if (clean) {
-          params.set('gasUrl', clean);
-        } else {
-          params.delete('gasUrl');
-        }
+        if (clean) params.set('gasUrl', clean);
+        else params.delete('gasUrl');
         const nextHash = params.toString();
         const target = nextHash ? `#${nextHash}` : '';
         if (window.location.hash !== target) {
@@ -930,9 +927,7 @@
             window.location.hash = target;
           }
         }
-      } catch (e) {
-        // Ignore hash write restrictions
-      }
+      } catch (e) {}
     }
 
     function readStoredGasUrl() {
@@ -942,9 +937,7 @@
           inMemoryGasUrl = fromStorage.trim();
           return inMemoryGasUrl;
         }
-      } catch (e) {
-        // Ignore storage restrictions
-      }
+      } catch (e) {}
 
       try {
         if (typeof window.name === 'string' && window.name.startsWith(GAS_WINDOW_NAME_PREFIX)) {
@@ -954,9 +947,7 @@
             return inMemoryGasUrl;
           }
         }
-      } catch (e) {
-        // Ignore window.name issues
-      }
+      } catch (e) {}
 
       const fromHash = readUrlFromHash();
       if (fromHash) {
@@ -971,24 +962,14 @@
       const clean = (url || '').trim();
       inMemoryGasUrl = clean;
       try {
-        if (clean) {
-          localStorage.setItem(GAS_STORAGE_KEY, clean);
-        } else {
-          localStorage.removeItem(GAS_STORAGE_KEY);
-        }
-      } catch (e) {
-        // Ignore storage restrictions
-      }
+        if (clean) localStorage.setItem(GAS_STORAGE_KEY, clean);
+        else localStorage.removeItem(GAS_STORAGE_KEY);
+      } catch (e) {}
 
       try {
-        if (clean) {
-          window.name = GAS_WINDOW_NAME_PREFIX + clean;
-        } else if (typeof window.name === 'string' && window.name.startsWith(GAS_WINDOW_NAME_PREFIX)) {
-          window.name = '';
-        }
-      } catch (e) {
-        // Ignore window.name issues
-      }
+        if (clean) window.name = GAS_WINDOW_NAME_PREFIX + clean;
+        else if (typeof window.name === 'string' && window.name.startsWith(GAS_WINDOW_NAME_PREFIX)) window.name = '';
+      } catch (e) {}
 
       writeUrlToHash(clean);
     }
@@ -1004,9 +985,7 @@
       const input = document.getElementById('gas-url-input');
       const configBox = document.getElementById('gas-config-box');
       if (!dot || !label) return;
-      if (input && document.activeElement !== input) {
-        input.value = url;
-      }
+      if (input && document.activeElement !== input) input.value = url;
       if (url) {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
         label.textContent = 'เชื่อมต่อ Web App URL แล้ว (พร้อมบันทึกข้อมูล)';
@@ -1108,7 +1087,6 @@
 
       const isTransfer = actionEl.value === 'สับเปลี่ยน';
 
-      // When action is "สับเปลี่ยน", restrict category options strictly to "กล้าไม้เล็ก"
       Array.from(categoryEl.options).forEach(function(opt) {
         if (!opt.value) return;
         const allowed = !isTransfer || opt.value === 'กล้าไม้เล็ก';
@@ -1145,7 +1123,6 @@
       refreshAvailableStockUI();
     }
 
-    // คำนวณยอดคงเหลือของชนิดไม้/ประเภท/สถานที่ ที่เลือกอยู่ในฟอร์มขณะนั้น
     function getAvailableQtyForForm(speciesName, excludeRowIndex) {
       const sp = (speciesName || '').trim();
       const actionEl = document.getElementById('entry-action');
@@ -1467,7 +1444,6 @@
             }
           });
         }
-        // อัปเดตยอดคงเหลือและปุ่ม "ทั้งหมด" ในแถวเมื่อชื่อชนิดไม้ตรงกับในระบบ
         const knownSpecies = new Set(getUniqueOptions('species'));
         if (knownSpecies.has(value.trim()) || value.trim() === '') {
           renderMultiSpeciesUI();
@@ -2368,13 +2344,16 @@
     ];
 
     let rawRecords = [...FALLBACK_DATA];
-    let filteredRecords = [];
+    let filteredRecords = [];       // รายการเฉพาะปี/ตัวกรองที่เลือก (ใช้แสดงกิจกรรมของปีนั้นๆ เช่น เพาะ/ปลูก/แจก/ตาราง Log)
+    let balanceRecords = [];        // รายการรวมยอดยกมาจากปีก่อนหน้า (ใช้คำนวณยอดคงเหลือสุทธิ)
+    let priorYearRecords = [];      // เฉพาะรายการของปีก่อนหน้า (สำหรับแสดงยอดยกมา)
     let locationBarMode = 'grouped';
     let matrixSort = { key: 'remaining', dir: 'desc' };
 
     const filterConfig = [
       { key: 'species', label: 'ชนิดไม้ (รายการ)', icon: 'trees', placeholder: 'ทุกชนิดไม้' },
       { key: 'category', label: 'ประเภทกล้าไม้', icon: 'tag', placeholder: 'ทุกประเภท' },
+      { key: 'action', label: 'การดำเนินการ', icon: 'activity', placeholder: 'ทุกการดำเนินการ' },
       { key: 'location', label: 'สถานที่จัดเก็บ', icon: 'map-pin', placeholder: 'ทุกสถานที่' },
       { key: 'year', label: 'ปี (พ.ศ.)', icon: 'calendar', placeholder: 'ทุกปี' }
     ];
@@ -2382,6 +2361,7 @@
     const selectedFilters = {
       species: new Set(),
       category: new Set(),
+      action: new Set(),
       location: new Set(),
       year: new Set()
     };
@@ -2389,6 +2369,7 @@
     const dropdownSearchTerms = {
       species: '',
       category: '',
+      action: '',
       location: '',
       year: ''
     };
@@ -2782,6 +2763,43 @@
       }
     }
 
+    function parseYearNumber(y) {
+      const n = parseInt(String(y || '').trim(), 10);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function matchesNonYearFilters(r) {
+      if (selectedFilters.species.size > 0 && !selectedFilters.species.has(r.species)) return false;
+      if (selectedFilters.category.size > 0 && !selectedFilters.category.has(r.category)) return false;
+      if (selectedFilters.location.size > 0) {
+        const matchesSource = selectedFilters.location.has(r.location);
+        const matchesDest = r.action === 'โอนย้าย' && selectedFilters.location.has(getOppositeLocation(r.location));
+        if (!matchesSource && !matchesDest) return false;
+      }
+      return true;
+    }
+
+    function matchesActionFilter(r) {
+      if (selectedFilters.action.size === 0) return true;
+      return selectedFilters.action.has(r.action);
+    }
+
+    function computeRecordsNetRemaining(records) {
+      let prop = 0, planted = 0, distributed = 0, relocateDelta = 0;
+      for (const r of records) {
+        if (r.action === 'เพาะ') prop += r.qty;
+        else if (r.action === 'ปลูก') planted += r.qty;
+        else if (r.action === 'แจก') distributed += r.qty;
+        else if (r.action === 'โอนย้าย' && selectedFilters.location.size > 0) {
+          const srcIn = selectedFilters.location.has(r.location);
+          const destIn = selectedFilters.location.has(getOppositeLocation(r.location));
+          if (srcIn && !destIn) relocateDelta -= r.qty;
+          else if (!srcIn && destIn) relocateDelta += r.qty;
+        }
+      }
+      return prop - planted - distributed + relocateDelta;
+    }
+
     function aggregateBy(records, keyFn) {
       const totalTransfer = getTotalTransfer(records);
       const map = new Map();
@@ -2863,17 +2881,40 @@
     function applyFiltersAndRender() {
       renderActiveFilterChips();
 
-      filteredRecords = rawRecords.filter(r => {
-        if (selectedFilters.species.size > 0 && !selectedFilters.species.has(r.species)) return false;
-        if (selectedFilters.category.size > 0 && !selectedFilters.category.has(r.category)) return false;
-        if (selectedFilters.location.size > 0) {
-          const matchesSource = selectedFilters.location.has(r.location);
-          const matchesDest = r.action === 'โอนย้าย' && selectedFilters.location.has(getOppositeLocation(r.location));
-          if (!matchesSource && !matchesDest) return false;
-        }
-        if (selectedFilters.year.size > 0 && !selectedFilters.year.has(r.year)) return false;
-        return true;
-      });
+      const nonYearMatched = rawRecords.filter(matchesNonYearFilters);
+
+      if (selectedFilters.year.size > 0) {
+        const selectedYearNums = Array.from(selectedFilters.year)
+          .map(parseYearNumber)
+          .filter(Number.isFinite);
+        const maxSelectedYear = selectedYearNums.length > 0 ? Math.max(...selectedYearNums) : null;
+        const minSelectedYear = selectedYearNums.length > 0 ? Math.min(...selectedYearNums) : null;
+
+        // รายการยอดยกมาจากปีก่อนหน้า (ปีที่น้อยกว่าปีที่เลือก)
+        priorYearRecords = minSelectedYear !== null
+          ? nonYearMatched.filter(r => {
+              const yNum = parseYearNumber(r.year);
+              return Number.isFinite(yNum) && yNum < minSelectedYear;
+            })
+          : [];
+
+        // รายการสะสมจนถึงปีที่เลือก (ยอดยกมา + รายการในปีที่เลือก) สำหรับคำนวณยอดคงเหลือสุทธิ (คงยอดเพาะไว้เพื่อไม่ให้ติดลบเมื่อกรองการดำเนินการ)
+        balanceRecords = maxSelectedYear !== null
+          ? nonYearMatched.filter(r => {
+              const yNum = parseYearNumber(r.year);
+              return (Number.isFinite(yNum) && yNum <= maxSelectedYear) || selectedFilters.year.has(r.year);
+            })
+          : nonYearMatched.filter(r => selectedFilters.year.has(r.year));
+
+        // รายการเฉพาะปีที่เลือกและตรงกับตัวกรองการดำเนินการ (สำหรับแสดงกิจกรรม/ตาราง Log)
+        filteredRecords = nonYearMatched.filter(r => selectedFilters.year.has(r.year) && matchesActionFilter(r));
+      } else {
+        priorYearRecords = [];
+        // ยอดคงเหลือสุทธิอิงตามชนิดไม้/ประเภท/สถานที่/ปี (ไม่ตัดยอดเพาะออกเมื่อกรองการดำเนินการ)
+        balanceRecords = nonYearMatched;
+        // กิจกรรมและตาราง Log กรองตามการดำเนินการที่เลือกด้วย
+        filteredRecords = nonYearMatched.filter(matchesActionFilter);
+      }
 
       updateKPIs();
       renderTop5DistributedTable();
@@ -2884,29 +2925,32 @@
     }
 
     function updateKPIs() {
-      let propagated = 0, planted = 0, distributed = 0, relocateDelta = 0;
+      let propagated = 0, planted = 0, distributed = 0;
       const activeSpecies = new Set();
 
       for (const r of filteredRecords) {
         if (r.action === 'เพาะ') propagated += r.qty;
         else if (r.action === 'ปลูก') planted += r.qty;
         else if (r.action === 'แจก') distributed += r.qty;
-        else if (r.action === 'โอนย้าย' && selectedFilters.location.size > 0) {
-          const srcIn = selectedFilters.location.has(r.location);
-          const destIn = selectedFilters.location.has(getOppositeLocation(r.location));
-          if (srcIn && !destIn) relocateDelta -= r.qty;
-          else if (!srcIn && destIn) relocateDelta += r.qty;
-        }
+        activeSpecies.add(r.species);
+      }
+
+      for (const r of balanceRecords) {
         activeSpecies.add(r.species);
       }
 
       const transfer = getTotalTransfer(filteredRecords);
-      const remaining = propagated - planted - distributed + relocateDelta;
+      const carryOverTotal = selectedFilters.year.size > 0 ? computeRecordsNetRemaining(priorYearRecords) : 0;
+      const remaining = computeRecordsNetRemaining(balanceRecords);
+      const totalPropagatedCumulative = balanceRecords.reduce((sum, r) => r.action === 'เพาะ' ? sum + r.qty : sum, 0);
       const dispatched = planted + distributed;
-      const pct = propagated > 0 ? ((remaining / propagated) * 100).toFixed(1) : '0.0';
+      const denom = selectedFilters.year.size > 0 ? (carryOverTotal + propagated) : propagated;
+      const pct = denom > 0 ? ((remaining / denom) * 100).toFixed(1) : (totalPropagatedCumulative > 0 ? ((remaining / totalPropagatedCumulative) * 100).toFixed(1) : '0.0');
 
       const remainingEl = document.getElementById('kpi-remaining');
       const remainingPctEl = document.getElementById('kpi-remaining-pct');
+      const remainingPctLabelEl = document.getElementById('kpi-remaining-pct-label');
+      const carryOverHintEl = document.getElementById('kpi-carryover-hint');
       const propagatedEl = document.getElementById('kpi-propagated');
       const transferEl = document.getElementById('kpi-transfer');
       const dispatchedEl = document.getElementById('kpi-dispatched');
@@ -2918,6 +2962,15 @@
 
       if (remainingEl) remainingEl.textContent = fmt(remaining);
       if (remainingPctEl) remainingPctEl.textContent = `${pct}%`;
+      if (remainingPctLabelEl) remainingPctLabelEl.textContent = selectedFilters.year.size > 0 ? 'ของ (ยอดยกมา+เพาะ)' : 'ของยอดเพาะ';
+      if (carryOverHintEl) {
+        if (selectedFilters.year.size > 0 && priorYearRecords.length > 0) {
+          carryOverHintEl.textContent = `ยอดยกมาจากปีก่อน: ${fmt(carryOverTotal)} ต้น`;
+          carryOverHintEl.classList.remove('hidden');
+        } else {
+          carryOverHintEl.classList.add('hidden');
+        }
+      }
       if (propagatedEl) propagatedEl.textContent = fmt(propagated);
       if (transferEl) transferEl.textContent = fmt(transfer);
       if (dispatchedEl) dispatchedEl.textContent = fmt(dispatched);
@@ -2926,7 +2979,7 @@
       if (speciesCountEl) speciesCountEl.textContent = fmt(activeSpecies.size);
 
       if (byCatEl) {
-        const catBreakdown = aggregateBy(filteredRecords, r => r.category);
+        const catBreakdown = aggregateBy(balanceRecords, r => r.category);
         const catMap = new Map(catBreakdown.map(c => [c.key, c.remaining]));
         const order = [
           { full: 'กล้าไม้ใหญ่', short: 'ไม้ใหญ่' },
@@ -2941,7 +2994,7 @@
 
       if (byLocEl) {
         const locBaseMap = new Map();
-        for (const r of filteredRecords) {
+        for (const r of balanceRecords) {
           if (!locBaseMap.has(r.location)) {
             locBaseMap.set(r.location, { propagated: 0, planted: 0, distributed: 0 });
           }
@@ -2965,7 +3018,7 @@
 
         const locRows = allLocKeys.map(locName => {
           const base = locBaseMap.get(locName) || { propagated: 0, planted: 0, distributed: 0 };
-          const relocate = getLocationRelocationDelta(filteredRecords, locName);
+          const relocate = getLocationRelocationDelta(balanceRecords, locName);
           const netLoc = base.propagated - base.planted - base.distributed + relocate;
           return { locName, netLoc };
         });
@@ -2987,33 +3040,40 @@
       const tbody = document.getElementById('table-top5-distributed-body');
       if (!tbody) return;
 
-      const statsMap = new Map();
+      const distMap = new Map();
       let totalDistributedAll = 0;
 
       for (const r of filteredRecords) {
         const sp = (r.species || '').trim();
         if (!sp) continue;
-        if (!statsMap.has(sp)) {
-          statsMap.set(sp, { species: sp, distributed: 0, propagated: 0, planted: 0 });
-        }
-        const entry = statsMap.get(sp);
         if (r.action === 'แจก') {
-          entry.distributed += r.qty;
+          distMap.set(sp, (distMap.get(sp) || 0) + r.qty);
           totalDistributedAll += r.qty;
-        } else if (r.action === 'เพาะ') {
-          entry.propagated += r.qty;
-        } else if (r.action === 'ปลูก') {
-          entry.planted += r.qty;
         }
       }
 
-      const top5 = Array.from(statsMap.values())
-        .filter(item => item.distributed > 0)
-        .map(item => ({
-          species: item.species,
-          distributed: item.distributed,
-          remaining: item.propagated - item.planted - item.distributed
-        }))
+      // คำนวณยอดคงเหลือสะสม (รวมยอดยกมาจากปีก่อนหน้า) แยกตามชนิดไม้
+      const balanceMap = new Map();
+      for (const r of balanceRecords) {
+        const sp = (r.species || '').trim();
+        if (!sp) continue;
+        if (!balanceMap.has(sp)) balanceMap.set(sp, { propagated: 0, planted: 0, distributed: 0 });
+        const b = balanceMap.get(sp);
+        if (r.action === 'เพาะ') b.propagated += r.qty;
+        else if (r.action === 'ปลูก') b.planted += r.qty;
+        else if (r.action === 'แจก') b.distributed += r.qty;
+      }
+
+      const top5 = Array.from(distMap.entries())
+        .filter(([, dist]) => dist > 0)
+        .map(([species, distributed]) => {
+          const b = balanceMap.get(species) || { propagated: 0, planted: 0, distributed: 0 };
+          return {
+            species,
+            distributed,
+            remaining: b.propagated - b.planted - b.distributed
+          };
+        })
         .sort((a, b) => b.distributed - a.distributed)
         .slice(0, 5);
 
@@ -3048,103 +3108,148 @@
     }
 
     function renderSummaryTables() {
-      const totalTransfer = getTotalTransfer(filteredRecords);
+      const totalTransferFiltered = getTotalTransfer(filteredRecords);
+      const totalTransferBalance = getTotalTransfer(balanceRecords);
 
-      const catBaseMap = new Map();
+      // 1. ตามประเภท
+      const catActivityMap = new Map();
       for (const r of filteredRecords) {
-        if (!catBaseMap.has(r.category)) {
-          catBaseMap.set(r.category, { key: r.category, propagated: 0, planted: 0, distributed: 0, rawTransfer: 0 });
+        if (!catActivityMap.has(r.category)) {
+          catActivityMap.set(r.category, { propagated: 0, planted: 0, distributed: 0 });
         }
-        const entry = catBaseMap.get(r.category);
+        const entry = catActivityMap.get(r.category);
         if (r.action === 'เพาะ') entry.propagated += r.qty;
         else if (r.action === 'ปลูก') entry.planted += r.qty;
         else if (r.action === 'แจก') entry.distributed += r.qty;
-        else if (isSmallSeedlingTransfer(r)) entry.rawTransfer += r.qty;
-      }
-      if (totalTransfer > 0 && !catBaseMap.has('กล้าไม้ใหญ่')) {
-        catBaseMap.set('กล้าไม้ใหญ่', { key: 'กล้าไม้ใหญ่', propagated: 0, planted: 0, distributed: 0, rawTransfer: 0 });
       }
 
-      const catStats = Array.from(catBaseMap.values()).map(item => {
+      const catBalanceMap = new Map();
+      for (const r of balanceRecords) {
+        if (!catBalanceMap.has(r.category)) {
+          catBalanceMap.set(r.category, { propagated: 0, planted: 0, distributed: 0 });
+        }
+        const entry = catBalanceMap.get(r.category);
+        if (r.action === 'เพาะ') entry.propagated += r.qty;
+        else if (r.action === 'ปลูก') entry.planted += r.qty;
+        else if (r.action === 'แจก') entry.distributed += r.qty;
+      }
+      if (totalTransferBalance > 0 && !catBalanceMap.has('กล้าไม้ใหญ่')) {
+        catBalanceMap.set('กล้าไม้ใหญ่', { propagated: 0, planted: 0, distributed: 0 });
+      }
+
+      const allCatKeys = new Set([...catActivityMap.keys(), ...catBalanceMap.keys()]);
+      const catStats = Array.from(allCatKeys).map(catKey => {
+        const act = catActivityMap.get(catKey) || { propagated: 0, planted: 0, distributed: 0 };
+        const bal = catBalanceMap.get(catKey) || { propagated: 0, planted: 0, distributed: 0 };
         let transferCol = 0;
-        if (item.key === 'กล้าไม้เล็ก') transferCol = -totalTransfer;
-        else if (item.key === 'กล้าไม้ใหญ่') transferCol = totalTransfer;
+        if (catKey === 'กล้าไม้เล็ก') transferCol = -totalTransferFiltered;
+        else if (catKey === 'กล้าไม้ใหญ่') transferCol = totalTransferFiltered;
 
         const remaining = computeCategoryRemaining(
-          item.key,
-          item.propagated,
-          item.planted,
-          item.distributed,
-          totalTransfer
+          catKey,
+          bal.propagated,
+          bal.planted,
+          bal.distributed,
+          totalTransferBalance
         );
 
         return {
-          key: item.key,
-          propagated: item.propagated,
+          key: catKey,
+          propagated: act.propagated,
           transfer: transferCol,
-          planted: item.planted,
-          distributed: item.distributed,
+          planted: act.planted,
+          distributed: act.distributed,
           remaining: remaining
         };
       }).sort((a, b) => b.remaining - a.remaining);
 
       renderBreakdownTable('table-by-category-body', 'table-by-category-foot', catStats, true);
 
-      const locTransferMap = getTransferByLocation(filteredRecords);
-      const locBaseMap = new Map();
+      // 2. ตามสถานที่
+      const locTransferFilteredMap = getTransferByLocation(filteredRecords);
+      const locActivityMap = new Map();
       for (const r of filteredRecords) {
-        if (!locBaseMap.has(r.location)) {
-          locBaseMap.set(r.location, { key: r.location, propagated: 0, planted: 0, distributed: 0 });
+        if (!locActivityMap.has(r.location)) {
+          locActivityMap.set(r.location, { propagated: 0, planted: 0, distributed: 0 });
         }
-        if (r.action === 'โอนย้าย') {
-          const destLoc = getOppositeLocation(r.location);
-          if (destLoc && !locBaseMap.has(destLoc)) {
-            locBaseMap.set(destLoc, { key: destLoc, propagated: 0, planted: 0, distributed: 0 });
-          }
-        }
-        const entry = locBaseMap.get(r.location);
+        const entry = locActivityMap.get(r.location);
         if (r.action === 'เพาะ') entry.propagated += r.qty;
         else if (r.action === 'ปลูก') entry.planted += r.qty;
         else if (r.action === 'แจก') entry.distributed += r.qty;
       }
 
-      const locStats = Array.from(locBaseMap.values()).map(item => {
-        const transferCol = locTransferMap.get(item.key) || 0;
-        const relocateDelta = getLocationRelocationDelta(filteredRecords, item.key);
-        const remaining = item.propagated - item.planted - item.distributed + relocateDelta;
+      const locBalanceMap = new Map();
+      for (const r of balanceRecords) {
+        if (!locBalanceMap.has(r.location)) {
+          locBalanceMap.set(r.location, { propagated: 0, planted: 0, distributed: 0 });
+        }
+        if (r.action === 'โอนย้าย') {
+          const destLoc = getOppositeLocation(r.location);
+          if (destLoc && !locBalanceMap.has(destLoc)) {
+            locBalanceMap.set(destLoc, { propagated: 0, planted: 0, distributed: 0 });
+          }
+        }
+        const entry = locBalanceMap.get(r.location);
+        if (r.action === 'เพาะ') entry.propagated += r.qty;
+        else if (r.action === 'ปลูก') entry.planted += r.qty;
+        else if (r.action === 'แจก') entry.distributed += r.qty;
+      }
+
+      const allLocKeys = new Set([...locActivityMap.keys(), ...locBalanceMap.keys()]);
+      const locStats = Array.from(allLocKeys).map(locKey => {
+        const act = locActivityMap.get(locKey) || { propagated: 0, planted: 0, distributed: 0 };
+        const bal = locBalanceMap.get(locKey) || { propagated: 0, planted: 0, distributed: 0 };
+        const transferCol = locTransferFilteredMap.get(locKey) || 0;
+        const relocateDelta = getLocationRelocationDelta(balanceRecords, locKey);
+        const remaining = bal.propagated - bal.planted - bal.distributed + relocateDelta;
         return {
-          key: item.key,
-          propagated: item.propagated,
+          key: locKey,
+          propagated: act.propagated,
           transfer: transferCol,
-          planted: item.planted,
-          distributed: item.distributed,
+          planted: act.planted,
+          distributed: act.distributed,
           remaining: remaining
         };
       }).sort((a, b) => b.remaining - a.remaining);
 
       renderBreakdownTable('table-by-location-body', 'table-by-location-foot', locStats, false);
 
-      const spTransferMap = getTransferBySpecies(filteredRecords);
-      const spBaseMap = new Map();
+      // 3. ตามชนิดไม้
+      const spTransferFilteredMap = getTransferBySpecies(filteredRecords);
+      const spActivityMap = new Map();
       for (const r of filteredRecords) {
-        if (!spBaseMap.has(r.species)) {
-          spBaseMap.set(r.species, { key: r.species, propagated: 0, planted: 0, distributed: 0 });
+        if (!spActivityMap.has(r.species)) {
+          spActivityMap.set(r.species, { propagated: 0, planted: 0, distributed: 0 });
         }
-        const entry = spBaseMap.get(r.species);
+        const entry = spActivityMap.get(r.species);
         if (r.action === 'เพาะ') entry.propagated += r.qty;
         else if (r.action === 'ปลูก') entry.planted += r.qty;
         else if (r.action === 'แจก') entry.distributed += r.qty;
       }
 
-      const spStats = Array.from(spBaseMap.values()).map(item => {
-        const transferCol = spTransferMap.get(item.key) || 0;
-        const remaining = item.propagated - item.planted - item.distributed;
+      const spBalanceMap = new Map();
+      for (const r of balanceRecords) {
+        if (!spBalanceMap.has(r.species)) {
+          spBalanceMap.set(r.species, { propagated: 0, planted: 0, distributed: 0 });
+        }
+        const entry = spBalanceMap.get(r.species);
+        if (r.action === 'เพาะ') entry.propagated += r.qty;
+        else if (r.action === 'ปลูก') entry.planted += r.qty;
+        else if (r.action === 'แจก') entry.distributed += r.qty;
+      }
+
+      const allSpKeys = new Set([...spActivityMap.keys(), ...spBalanceMap.keys()]);
+      const spStats = Array.from(allSpKeys).map(spKey => {
+        const act = spActivityMap.get(spKey) || { propagated: 0, planted: 0, distributed: 0 };
+        const bal = spBalanceMap.get(spKey) || { propagated: 0, planted: 0, distributed: 0 };
+        const transferCol = spTransferFilteredMap.get(spKey) || 0;
+        const remaining = bal.propagated - bal.planted - bal.distributed;
         return {
-          key: item.key,
-          propagated: item.propagated,
+          key: spKey,
+          propagated: act.propagated,
           transfer: transferCol,
-          planted: item.planted,
-          distributed: item.distributed,
+          planted: act.planted,
+          distributed: act.distributed,
           remaining: remaining
         };
       }).sort((a, b) => b.remaining - a.remaining);
@@ -3278,7 +3383,7 @@
       const canvas = document.getElementById('categoryPieChart');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const catStats = aggregateBy(filteredRecords, r => r.category)
+      const catStats = aggregateBy(balanceRecords, r => r.category)
         .filter(c => c.remaining > 0)
         .sort((a, b) => b.remaining - a.remaining);
 
@@ -3344,20 +3449,20 @@
       const canvas = document.getElementById('locationCategoryBarChart');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      const locSet = new Set(filteredRecords.map(r => r.location));
-      for (const r of filteredRecords) {
+      const locSet = new Set(balanceRecords.map(r => r.location));
+      for (const r of balanceRecords) {
         if (r.action === 'โอนย้าย') {
           const dest = getOppositeLocation(r.location);
           if (dest) locSet.add(dest);
         }
       }
       const locations = Array.from(locSet).sort((a, b) => a.localeCompare(b, 'th'));
-      const categories = Array.from(new Set(filteredRecords.map(r => r.category))).sort((a, b) => a.localeCompare(b, 'th'));
+      const categories = Array.from(new Set(balanceRecords.map(r => r.category))).sort((a, b) => a.localeCompare(b, 'th'));
 
       const datasets = categories.map((cat, idx) => {
         const values = locations.map(loc => {
           let prop = 0, out = 0, locTransfer = 0;
-          for (const r of filteredRecords) {
+          for (const r of balanceRecords) {
             if (r.location === loc) {
               if (isSmallSeedlingTransfer(r)) locTransfer += r.qty;
               if (r.category === cat) {
@@ -3366,7 +3471,7 @@
               }
             }
           }
-          const relocateDelta = getLocationRelocationDelta(filteredRecords, loc, cat);
+          const relocateDelta = getLocationRelocationDelta(balanceRecords, loc, cat);
           const adjusted = computeCategoryRemaining(cat, prop, out, 0, locTransfer) + relocateDelta;
           return Math.max(0, adjusted);
         });
@@ -3451,7 +3556,7 @@
       const targetCategories = ['กล้าไม้เล็ก', 'กล้าไม้ใหญ่', 'กล้าหวาย'];
       const map = new Map();
 
-      for (const r of filteredRecords) {
+      for (const r of balanceRecords) {
         if (!map.has(r.species)) {
           const grid = {};
           targetLocations.forEach(function(loc) {
@@ -3751,8 +3856,6 @@
 
     function exportFilteredCSV() {
       const matrixData = getMatrixRows();
-      const locations = matrixData.locations;
-      const categories = matrixData.categories;
       const rows = matrixData.rows;
       const query = (document.getElementById('matrix-search-input').value || '').trim().toLowerCase();
       const displayRows = rows
