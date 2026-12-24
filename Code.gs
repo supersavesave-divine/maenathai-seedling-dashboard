@@ -1,12 +1,79 @@
 /**
  * Google Apps Script สำหรับระบบจัดการยอดคงเหลือกล้าไม้ แม่นาไทร
  * แผ่นงานเป้าหมาย: การดำเนินการ
- * คอลัมน์ (A-I): 1:วันที่, 2:รายการ, 3:ประเภท, 4:การดำเนินการ, 5:สถานที่, 6:จำนวน, 7:หน่วย, 8:หมายเหตุ, 9:ปี
+ * คอลัมน์ (A-K):
+ *  1:วันที่, 2:รายการ, 3:ประเภท, 4:การดำเนินการ, 5:สถานที่, 6:จำนวน, 7:หน่วย, 8:หมายเหตุ, 9:ปี,
+ *  10:ผู้บันทึก (LINE displayName), 11:LINE User ID
  */
 
 const SPREADSHEET_ID = '1lmDXN0g82xiGz8I330g22LflkowER_5SCQPkOOTe_Uo';
 const TARGET_SHEET_NAME = 'การดำเนินการ';
 const REF_SHEET_NAME = 'ref';
+const ALLOWED_SHEET_NAME = 'users'; // ทางเลือก: หากมีชีต users คอลัมน์ A = lineUserId เพื่อจำกัดสิทธิ์
+const LINE_CHANNEL_ID = '2013415526';
+
+// ใส่ LINE Login Channel Secret จากหน้า Basic settings ใน LINE Developers Console
+// หรือเก็บไว้ใน Project Settings -> Script Properties ชื่อ LINE_CHANNEL_SECRET (แนะนำ)
+const LINE_CHANNEL_SECRET_FALLBACK = '';
+
+function getLineChannelSecret() {
+  try {
+    const prop = PropertiesService.getScriptProperties().getProperty('LINE_CHANNEL_SECRET');
+    if (prop && prop.trim()) return prop.trim();
+  } catch (e) {}
+  return LINE_CHANNEL_SECRET_FALLBACK;
+}
+
+/**
+ * แลก authorization code จาก LINE Login v2.1 เป็น id_token และข้อมูลผู้ใช้
+ */
+function exchangeLineCodeForToken(code, redirectUri, clientId) {
+  const secret = getLineChannelSecret();
+  if (!secret) {
+    return {
+      status: 'error',
+      message: 'ยังไม่ได้ตั้งค่า LINE_CHANNEL_SECRET ใน Script Properties ของ Apps Script'
+    };
+  }
+  try {
+    const res = UrlFetchApp.fetch('https://api.line.me/oauth2/v2.1/token', {
+      method: 'post',
+      payload: {
+        grant_type: 'authorization_code',
+        code: String(code),
+        redirect_uri: String(redirectUri),
+        client_id: String(clientId || LINE_CHANNEL_ID),
+        client_secret: secret
+      },
+      muteHttpExceptions: true
+    });
+    const statusCode = res.getResponseCode();
+    const json = JSON.parse(res.getContentText() || '{}');
+    if (statusCode !== 200 || !json.id_token) {
+      return {
+        status: 'error',
+        message: json.error_description || json.error || 'แลก LINE Token ไม่สำเร็จ'
+      };
+    }
+    const verified = verifyLineIdToken(json.id_token, clientId || LINE_CHANNEL_ID);
+    if (!verified.valid) {
+      return { status: 'error', message: verified.error };
+    }
+    return {
+      status: 'success',
+      idToken: json.id_token,
+      userId: verified.userId,
+      displayName: verified.name || 'เจ้าหน้าที่ LINE',
+      pictureUrl: json.picture || '',
+      exp: Math.floor(Date.now() / 1000) + (Number(json.expires_in) || 3600)
+    };
+  } catch (err) {
+    return {
+      status: 'error',
+      message: 'เกิดข้อผิดพลาดขณะแลก LINE Token: ' + (err && err.message ? err.message : String(err))
+    };
+  }
+}
 
 /**
  * เชื่อมต่อกับ Spreadsheet (รองรับทั้งแบบผูกกับชีตและแบบ Standalone)
@@ -25,9 +92,58 @@ function getTargetSheet(sheetName) {
 }
 
 /**
- * จัดรูปแบบข้อมูลให้อยู่ในโครงสร้าง 9 คอลัมน์มาตรฐานของแผ่นงาน "การดำเนินการ"
+ * ตรวจสอบสิทธิ์ผู้ใช้งานผ่าน LINE ID Token (OpenID Connect verify endpoint)
+ * คืนค่า { valid: true, userId, name } หรือ { valid: false, error }
  */
-function normalizeColumnValues(values) {
+function verifyLineIdToken(idToken, expectedClientId) {
+  if (!idToken) {
+    return { valid: false, error: 'ไม่พบ LINE ID Token กรุณาเข้าสู่ระบบด้วย LINE ก่อนทำรายการ' };
+  }
+  try {
+    const payload = { id_token: String(idToken) };
+    if (expectedClientId) {
+      payload.client_id = String(expectedClientId);
+    }
+    const res = UrlFetchApp.fetch('https://api.line.me/oauth2/v2.1/verify', {
+      method: 'post',
+      payload: payload,
+      muteHttpExceptions: true
+    });
+    const code = res.getResponseCode();
+    const json = JSON.parse(res.getContentText() || '{}');
+    if (code !== 200 || !json.sub) {
+      return { valid: false, error: json.error_description || 'การยืนยันตัวตน LINE Login ไม่สำเร็จหรือ Token หมดอายุ' };
+    }
+    return {
+      valid: true,
+      userId: String(json.sub),
+      name: String(json.name || '')
+    };
+  } catch (err) {
+    return { valid: false, error: 'ไม่สามารถตรวจสอบ LINE Token ได้: ' + (err && err.message ? err.message : String(err)) };
+  }
+}
+
+/**
+ * ตรวจสอบว่า userId อยู่ในรายชื่อเจ้าหน้าที่ที่อนุญาตหรือไม่ (ถ้ามีชีต users)
+ */
+function isUserAllowed(userId) {
+  const ss = getTargetSheet(ALLOWED_SHEET_NAME);
+  if (!ss) return true; // ถ้ายังไม่ได้สร้างชีต users ให้ผ่านได้
+  const lastRow = ss.getLastRow();
+  if (lastRow < 2) return true;
+  const values = ss.getRange(2, 1, lastRow - 1, 1).getValues();
+  const allowedIds = values.map(r => String(r[0] || '').trim()).filter(Boolean);
+  if (allowedIds.length === 0) return true;
+  return allowedIds.indexOf(String(userId).trim()) !== -1;
+}
+
+/**
+ * จัดรูปแบบข้อมูลให้อยู่ในโครงสร้าง 11 คอลัมน์มาตรฐานของแผ่นงาน "การดำเนินการ"
+ */
+function normalizeColumnValues(values, actorInfo) {
+  const actorName = (actorInfo && actorInfo.displayName) ? String(actorInfo.displayName).trim() : '';
+  const actorUserId = (actorInfo && actorInfo.userId) ? String(actorInfo.userId).trim() : '';
   return [
     values[0] !== undefined ? values[0] : '', // A: วันที่
     values[1] !== undefined ? values[1] : '', // B: รายการ (ชนิดไม้)
@@ -37,7 +153,9 @@ function normalizeColumnValues(values) {
     Number(values[5]) || 0,                   // F: จำนวน
     values[6] || 'ต้น',                       // G: หน่วย
     values[7] !== undefined ? values[7] : '', // H: หมายเหตุ
-    values[8] !== undefined ? values[8] : ''  // I: ปี
+    values[8] !== undefined ? values[8] : '', // I: ปี
+    actorName,                                // J: ผู้บันทึก (LINE displayName)
+    actorUserId                               // K: LINE User ID
   ];
 }
 
@@ -68,10 +186,9 @@ function doGet(e) {
 }
 
 /**
- * รับคำสั่ง เพิ่ม (create), แก้ไข (update) และ ลบ (delete) ข้อมูลจากหน้าเว็บ (POST)
+ * รับคำสั่ง เพิ่ม (create), แก้ไข (update), ลบ (delete) และจัดการ ref (POST)
  */
 function doPost(e) {
-  // ใช้ LockService ป้องกันข้อมูลชนกันกรณีมีผู้ใช้หลายคนบันทึกพร้อมกัน
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
@@ -92,6 +209,51 @@ function doPost(e) {
 
     const data = JSON.parse(rawBody);
     const operation = data.operation || 'create';
+
+    // ---------------------------------------------------------
+    // แลก LINE Authorization Code เป็น id_token (ไม่ต้องล็อกอินล่วงหน้า)
+    // ---------------------------------------------------------
+    if (operation === 'line_token_exchange') {
+      const result = exchangeLineCodeForToken(
+        data.code,
+        data.redirectUri,
+        data.clientId || LINE_CHANNEL_ID
+      );
+      return createJsonResponse(result);
+    }
+
+    // ---------------------------------------------------------
+    // ตรวจสอบตัวตนผู้บันทึกผ่าน LINE Login (ถ้าส่ง lineIdToken มาให้ verify กับ LINE)
+    // ---------------------------------------------------------
+    let actorInfo = {
+      displayName: String(data.actorName || '').trim(),
+      userId: String(data.actorUserId || '').trim()
+    };
+
+    if (data.lineIdToken) {
+      const verified = verifyLineIdToken(data.lineIdToken, data.lineChannelId || '');
+      if (!verified.valid) {
+        return createJsonResponse({
+          status: 'error',
+          message: verified.error
+        });
+      }
+      actorInfo.userId = verified.userId;
+      if (verified.name) {
+        actorInfo.displayName = verified.name;
+      }
+      if (!isUserAllowed(verified.userId)) {
+        return createJsonResponse({
+          status: 'error',
+          message: 'บัญชี LINE นี้ยังไม่ได้รับสิทธิ์บันทึกข้อมูลในระบบ'
+        });
+      }
+    } else if (!actorInfo.displayName && !actorInfo.userId) {
+      return createJsonResponse({
+        status: 'error',
+        message: 'กรุณาเข้าสู่ระบบด้วย LINE ก่อนทำรายการบันทึก/แก้ไข/ลบ'
+      });
+    }
 
     // ---------------------------------------------------------
     // 0. จัดการรายชื่อชนิดกล้าไม้ในแผ่นงาน "ref" คอลัมน์ B
@@ -136,12 +298,16 @@ function doPost(e) {
 
         const insertRow = lastNonEmptyRow + 1;
         refSheet.getRange(insertRow, 2).setValue(speciesName);
+        if (actorInfo.displayName) {
+          refSheet.getRange(insertRow, 3).setValue(actorInfo.displayName);
+        }
         SpreadsheetApp.flush();
 
         return createJsonResponse({
           status: 'success',
           operation: 'add_ref_species',
           rowIndex: insertRow,
+          actorName: actorInfo.displayName,
           message: 'เพิ่ม "' + speciesName + '" ลงในแผ่นงาน ref คอลัมน์ B แถวที่ ' + insertRow + ' เรียบร้อยแล้ว'
         });
       }
@@ -161,6 +327,7 @@ function doPost(e) {
           status: 'success',
           operation: 'delete_ref_species',
           deletedCount: deletedCount,
+          actorName: actorInfo.displayName,
           message: deletedCount > 0
             ? 'ลบ "' + speciesName + '" ออกจากแผ่นงาน ref เรียบร้อยแล้ว'
             : 'ไม่พบรายการ "' + speciesName + '" ในแผ่นงาน ref'
@@ -198,15 +365,16 @@ function doPost(e) {
         data.unit || 'ต้น',
         data.note || '',
         data.year || ''
-      ]);
+      ], actorInfo);
 
-      sheet.getRange(rowIndex, 1, 1, 9).setValues([rowValues]);
+      sheet.getRange(rowIndex, 1, 1, 11).setValues([rowValues]);
       SpreadsheetApp.flush();
 
       return createJsonResponse({
         status: 'success',
         operation: 'update',
         rowIndex: rowIndex,
+        actorName: actorInfo.displayName,
         message: 'แก้ไขข้อมูลแถวที่ ' + rowIndex + ' เรียบร้อยแล้ว'
       });
     }
@@ -230,6 +398,7 @@ function doPost(e) {
         status: 'success',
         operation: 'delete',
         rowIndex: rowIndex,
+        actorName: actorInfo.displayName,
         message: 'ลบข้อมูลแถวที่ ' + rowIndex + ' เรียบร้อยแล้ว'
       });
     }
@@ -240,7 +409,6 @@ function doPost(e) {
     const lastRow = sheet.getLastRow();
     let lastDataRow = 1;
     if (lastRow >= 2) {
-      // ตรวจสอบจากคอลัมน์ B (รายการชนิดไม้) เพื่อหาแถวข้อมูลจริงล่าสุด
       const colBValues = sheet.getRange(2, 2, lastRow - 1, 1).getValues();
       for (let r = colBValues.length - 1; r >= 0; r--) {
         if (String(colBValues[r][0] || '').trim() !== '') {
@@ -268,7 +436,7 @@ function doPost(e) {
           item.unit || data.unit || 'ต้น',
           data.note || '',
           data.year || ''
-        ]));
+        ], actorInfo));
       }
     } else if (String(data.species || '').trim() !== '') {
       rowsToInsert.push(normalizeColumnValues([
@@ -281,7 +449,7 @@ function doPost(e) {
         data.unit || 'ต้น',
         data.note || '',
         data.year || ''
-      ]));
+      ], actorInfo));
     }
 
     if (rowsToInsert.length === 0) {
@@ -291,7 +459,7 @@ function doPost(e) {
       });
     }
 
-    sheet.getRange(nextRow, 1, rowsToInsert.length, 9).setValues(rowsToInsert);
+    sheet.getRange(nextRow, 1, rowsToInsert.length, 11).setValues(rowsToInsert);
     SpreadsheetApp.flush();
 
     return createJsonResponse({
@@ -299,6 +467,7 @@ function doPost(e) {
       operation: 'create',
       startRow: nextRow,
       insertedCount: rowsToInsert.length,
+      actorName: actorInfo.displayName,
       message: 'บันทึกรายการใหม่จำนวน ' + rowsToInsert.length + ' แถวเรียบร้อยแล้ว'
     });
   } catch (err) {
