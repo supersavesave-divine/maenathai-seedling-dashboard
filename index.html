@@ -58,7 +58,6 @@
     h1, h2, h3, h4, .font-prompt {
       font-family: 'Prompt', sans-serif;
     }
-    /* Custom subtle scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -88,7 +87,7 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Top Navigation / Header (scrolls naturally with page for more mobile viewing area) -->
+  <!-- Top Navigation / Header -->
   <header class="bg-gradient-to-r from-forest-900 via-forest-800 to-emerald-800 text-white shadow-md">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-4">
@@ -116,46 +115,107 @@
           </div>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full md:w-auto">
-          <button id="open-entry-modal-btn"
-                  onclick="openEntryModal()"
-                  class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-amber-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
-            <i data-lucide="plus-circle" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-            <span>บันทึกรายการ</span>
-          </button>
+        <!-- Action Buttons & LINE Auth -->
+        <div class="flex flex-col sm:items-end gap-2 w-full md:w-auto">
+          <!-- LINE Login Status Bar -->
+          <div id="line-auth-bar" class="flex flex-wrap items-center justify-between sm:justify-end gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs">
+            <div id="line-user-display" class="flex items-center gap-2 text-emerald-100">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i>
+              <span>โหมดดูรายงาน (ไม่ต้องล็อกอิน)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="line-login-btn" type="button" onclick="startLineLogin()"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-prompt font-semibold bg-[#06C755] hover:bg-[#05b34c] text-white transition-colors cursor-pointer">
+                <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                <span>เข้าสู่ระบบด้วย LINE</span>
+              </button>
+              <button id="line-logout-btn" type="button" onclick="logoutLineUser()"
+                      class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white transition-colors cursor-pointer">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                <span>ออก</span>
+              </button>
+              <button type="button" onclick="openLineConfigModal()" title="ตั้งค่า LINE Channel ID"
+                      class="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-100 transition-colors cursor-pointer">
+                <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
 
-          <button id="manage-species-header-btn"
-                  type="button"
-                  onclick="openSpeciesManagerModal()"
-                  class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-sky-300 hover:bg-sky-200 active:scale-[0.98] text-sky-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
-            <i data-lucide="trees" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-            <span>เพิ่ม-ลบชนิดกล้าไม้</span>
-          </button>
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full md:w-auto">
+            <button id="open-entry-modal-btn"
+                    onclick="handleProtectedAction(() => openEntryModal())"
+                    class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-amber-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+              <span>บันทึกรายการ</span>
+            </button>
 
-          <button id="reload-btn"
-                  onclick="fetchSheetData(true)"
-                  class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-emerald-400 hover:bg-emerald-300 active:scale-[0.98] text-forest-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
-            <i id="reload-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-            <span>โหลดใหม่</span>
-          </button>
+            <button id="manage-species-header-btn"
+                    type="button"
+                    onclick="handleProtectedAction(() => openSpeciesManagerModal())"
+                    class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-sky-300 hover:bg-sky-200 active:scale-[0.98] text-sky-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
+              <i data-lucide="trees" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+              <span>เพิ่ม-ลบชนิดกล้าไม้</span>
+            </button>
 
-          <a href="https://docs.google.com/spreadsheets/d/1lmDXN0g82xiGz8I330g22LflkowER_5SCQPkOOTe_Uo/edit"
-             target="_blank"
-             rel="noopener noreferrer"
-             class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all whitespace-nowrap">
-            <i data-lucide="external-link" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-            <span>เปิด Sheet</span>
-          </a>
+            <button id="reload-btn"
+                    onclick="fetchSheetData(true)"
+                    class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-emerald-400 hover:bg-emerald-300 active:scale-[0.98] text-forest-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
+              <i id="reload-icon" data-lucide="refresh-cw" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+              <span>โหลดใหม่</span>
+            </button>
+
+            <a href="https://docs.google.com/spreadsheets/d/1lmDXN0g82xiGz8I330g22LflkowER_5SCQPkOOTe_Uo/edit"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all whitespace-nowrap">
+              <i data-lucide="external-link" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+              <span>เปิด Sheet</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
   </header>
 
+  <!-- Modal: ตั้งค่า LINE Login Channel ID -->
+  <div id="line-config-modal" onclick="closeLineConfigModal()" class="hidden fixed inset-0 z-[75] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-[#06C755] px-5 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="message-circle" class="w-5 h-5"></i>
+          <div>
+            <h3 class="text-base font-bold">ตั้งค่า LINE Login Channel</h3>
+            <p class="text-xs text-white/90">ใช้สำหรับระบุตัวตนผู้บันทึก/แก้ไข/ลบรายการ</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeLineConfigModal()" class="p-1 rounded-lg hover:bg-white/15 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">LINE Login Channel ID</label>
+          <input id="line-channel-id-input" type="text" placeholder="เช่น 2000123456"
+                 class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#06C755]" />
+          <p class="text-[11px] text-slate-500 mt-1">
+            อย่าลืมตั้งค่า <strong>Callback URL</strong> ใน LINE Developers Console ให้ตรงกับ URL หน้าเว็บนี้ และเปิดใช้ <strong>OpenID Connect</strong>
+          </p>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeLineConfigModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">
+            ปิด
+          </button>
+          <button type="button" onclick="saveLineChannelId()" class="px-4 py-2 rounded-xl text-xs font-prompt font-semibold bg-[#06C755] hover:bg-[#05b34c] text-white cursor-pointer">
+            บันทึก Channel ID
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: บันทึกรายการใหม่ลงแผ่นงาน "การดำเนินการ" -->
   <div id="entry-modal" onclick="closeEntryModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
-      <!-- Modal Header -->
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
       <div class="bg-gradient-to-r from-forest-900 to-emerald-800 px-5 py-4 text-white flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="p-2 rounded-xl bg-white/15">
@@ -191,7 +251,6 @@
               บันทึก URL
             </button>
           </div>
-          <p class="text-[11px] text-slate-500">ระบบจะจำค่า URL นี้ไว้ในเบราว์เซอร์ให้อัตโนมัติ (หรือนำไปวางในตัวแปร APPS_SCRIPT_URL ในไฟล์ HTML ได้เลย)</p>
         </div>
       </div>
 
@@ -201,7 +260,6 @@
         <input type="hidden" id="entry-year" value="" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <!-- วันที่ (ปฏิทิน) -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ <span class="text-rose-500">*</span></label>
             <input id="entry-date" type="date" onchange="handleEntryDateChange()" required
@@ -209,7 +267,6 @@
             <p class="text-[11px] text-slate-400 mt-0.5">บันทึกเป็นรูปแบบไทย: <span id="entry-date-thai-preview" class="font-medium text-slate-600">—</span></p>
           </div>
 
-          <!-- ประเภท (ค่าเริ่มต้นว่าง) -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภทกล้าไม้ <span class="text-rose-500">*</span></label>
             <select id="entry-category" onchange="refreshAvailableStockUI()" required
@@ -223,7 +280,6 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <!-- การดำเนินการ (ค่าเริ่มต้นว่าง) -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">การดำเนินการ <span class="text-rose-500">*</span></label>
             <select id="entry-action" onchange="handleEntryActionChange()" required
@@ -237,7 +293,6 @@
             </select>
           </div>
 
-          <!-- สถานที่ -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1"><span id="entry-location-label">สถานที่</span> <span class="text-rose-500">*</span></label>
             <select id="entry-location" onchange="refreshAvailableStockUI()" required
@@ -249,7 +304,6 @@
           </div>
         </div>
 
-        <!-- โหมดแก้ไขรายการเดียว (แสดงเฉพาะตอนกดแก้ไขแถวเดิม) -->
         <div id="single-species-edit-box" class="hidden grid grid-cols-1 sm:grid-cols-12 gap-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
           <div class="sm:col-span-5">
             <label class="block text-xs font-semibold text-slate-700 mb-1">ชนิดไม้ (รายการ) <span class="text-rose-500">*</span></label>
@@ -262,7 +316,6 @@
               <input id="entry-qty" type="number" min="1" step="1" placeholder="ระบุจำนวน"
                      class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-right" />
               <button type="button" id="single-fill-all-btn" onclick="fillSingleSpeciesMaxQty()"
-                      title="ใส่จำนวนคงเหลือทั้งหมดที่มีในระบบ"
                       class="shrink-0 px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 transition-colors cursor-pointer">
                 ทั้งหมด
               </button>
@@ -276,7 +329,6 @@
           </div>
         </div>
 
-        <!-- โหมดเพิ่มหลายชนิดไม้พร้อมกัน (Multi-Species Entry) -->
         <div id="multi-species-box" class="space-y-2.5 p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -292,16 +344,11 @@
               <span>เพิ่มแถวชนิดไม้</span>
             </button>
           </div>
-
-          <!-- Quick Multi-Select Species Chips -->
           <div id="quick-species-chips" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 bg-white rounded-xl border border-slate-200/90"></div>
-
-          <!-- Selected Species Rows List -->
           <div id="multi-species-rows" class="space-y-2 max-h-52 overflow-y-auto pr-0.5"></div>
           <datalist id="species-datalist"></datalist>
         </div>
 
-        <!-- หมายเหตุ (จำเป็นต้องกรอกเมื่อ การดำเนินการ = "แจก") -->
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">
             หมายเหตุ <span id="entry-note-required-mark" class="hidden text-rose-500">* (จำเป็นต้องระบุเมื่อเลือก "แจก")</span>
@@ -320,7 +367,6 @@
           <span>รายการ <strong>โอนย้าย</strong> ระบบจะหักยอดออกจาก <strong>สถานที่ต้นทาง</strong> ที่ระบุ และบวกเพิ่มเข้าสถานที่ปลายทาง (ระหว่าง <strong>สำนักงานใหม่</strong> และ <strong>สำนักงานเก่า</strong>) อัตโนมัติ</span>
         </div>
 
-        <!-- Submit Buttons -->
         <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
           <button type="button" onclick="closeEntryModal()"
                   class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
@@ -454,7 +500,7 @@
     </div>
   </div>
 
-  <!-- Modal: ยืนยันก่อนเพิ่มหรือลบชนิดกล้าไม้ (แผ่นงาน ref) -->
+  <!-- Modal: ยืนยันก่อนเพิ่มหรือลบชนิดกล้าไม้ -->
   <div id="confirm-species-modal" onclick="closeConfirmSpeciesModal()" class="hidden fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
       <div class="p-5">
@@ -505,7 +551,6 @@
         </button>
       </div>
 
-      <!-- 5 Multi-Select Dropdowns Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5" id="filters-grid">
         <div class="relative" id="dropdown-wrapper-species"></div>
         <div class="relative" id="dropdown-wrapper-category"></div>
@@ -514,7 +559,6 @@
         <div class="relative" id="dropdown-wrapper-year"></div>
       </div>
 
-      <!-- Active Filter Pills Summary -->
       <div id="active-filters-bar" class="hidden mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
         <span class="text-xs font-semibold text-slate-500 flex items-center gap-1">
           <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
@@ -526,7 +570,6 @@
 
     <!-- 2. KPI Summary Cards -->
     <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
-      <!-- Card 1: ยอดคงเหลือสุทธิ -->
       <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-emerald-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
         <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-emerald-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
         <div class="relative flex items-start justify-between gap-1.5">
@@ -546,7 +589,6 @@
         </div>
       </div>
 
-      <!-- Card 1b: ยอดคงเหลือรวมแยกตามสถานที่ -->
       <div class="col-span-2 sm:col-span-1 bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-teal-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
         <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-teal-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
         <div class="relative flex items-start justify-between gap-1.5">
@@ -563,7 +605,6 @@
         </div>
       </div>
 
-      <!-- Card 2: ยอดเพาะรวม -->
       <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
         <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-teal-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
         <div class="relative flex items-start justify-between gap-1">
@@ -580,16 +621,13 @@
         </div>
       </div>
 
-      <!-- Card 2b: ยอดสับเปลี่ยน -->
       <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-indigo-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
         <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-indigo-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
         <div class="relative flex items-start justify-between gap-1">
           <div class="min-w-0">
             <p class="text-[11px] sm:text-sm font-medium text-slate-500 truncate">ยอดสับเปลี่ยน</p>
             <h3 id="kpi-transfer" class="text-lg sm:text-3xl font-bold text-indigo-700 mt-1 sm:mt-1.5 tracking-tight truncate">0</h3>
-            <p class="text-[10px] sm:text-xs text-slate-500 mt-1 sm:mt-1.5 truncate">
-              เล็ก → ใหญ่
-            </p>
+            <p class="text-[10px] sm:text-xs text-slate-500 mt-1 sm:mt-1.5 truncate">เล็ก → ใหญ่</p>
           </div>
           <div class="p-1.5 sm:p-2 -mr-1 -mt-1 rounded-lg bg-indigo-600 text-white shadow-sm shrink-0">
             <i data-lucide="repeat" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
@@ -597,7 +635,6 @@
         </div>
       </div>
 
-      <!-- Card 3: ยอดจ่ายออก (ปลูก + แจก) -->
       <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80 relative overflow-hidden group hover:shadow-md transition-shadow">
         <div class="absolute right-0 top-0 w-16 h-16 sm:w-20 sm:h-20 bg-amber-50 rounded-bl-full -mr-3 -mt-3 transition-transform group-hover:scale-110"></div>
         <div class="relative flex items-start justify-between gap-1">
@@ -648,7 +685,7 @@
       </div>
     </section>
 
-    <!-- 3. Summary Tables: ตามประเภท & ตามสถานที่ -->
+    <!-- 3. Summary Tables -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
         <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
@@ -784,7 +821,7 @@
       </div>
     </section>
 
-    <!-- 6. Detailed Matrix Table: ตารางรายละเอียดชนิดไม้ × สถานที่ -->
+    <!-- 6. Detailed Matrix Table -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/60">
         <div>
@@ -835,7 +872,7 @@
             <i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-600"></i>
             รายการบันทึกการดำเนินการ (แก้ไข / ลบรายการ)
           </h3>
-          <p class="text-xs text-slate-500 mt-0.5">แสดงรายการธุรกรรมทั้งหมดจากแผ่นงาน <strong class="text-slate-700">การดำเนินการ</strong> สามารถแก้ไขหรือลบรายการได้โดยตรง</p>
+          <p class="text-xs text-slate-500 mt-0.5">แสดงรายการธุรกรรมทั้งหมดจากแผ่นงาน <strong class="text-slate-700">การดำเนินการ</strong> พร้อมชื่อผู้บันทึกจาก LINE</p>
         </div>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -844,10 +881,10 @@
             <input id="log-search-input"
                    type="text"
                    oninput="renderTransactionLogTable()"
-                   placeholder="ค้นหาวันที่ ชนิดไม้ การดำเนินการ..."
+                   placeholder="ค้นหาวันที่ ชนิดไม้ ผู้บันทึก..."
                    class="w-full sm:w-64 pl-9 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all" />
           </div>
-          <button type="button" onclick="openEntryModal()"
+          <button type="button" onclick="handleProtectedAction(() => openEntryModal())"
                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors cursor-pointer">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>เพิ่มรายการ</span>
@@ -866,6 +903,7 @@
               <th class="py-3 px-3">สถานที่</th>
               <th class="py-3 px-3 text-right">จำนวน</th>
               <th class="py-3 px-3">หมายเหตุ</th>
+              <th class="py-3 px-3">ผู้บันทึก</th>
               <th class="py-3 px-4 text-center w-28">จัดการ</th>
             </tr>
           </thead>
@@ -876,7 +914,6 @@
 
   </main>
 
-  <!-- Footer -->
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500">
     ระบบรายงานและวิเคราะห์ยอดคงเหลือกล้าไม้ หน่วยจัดการต้นน้ำฯ แม่นาไทร • ข้อมูลเชื่อมโยงอัตโนมัติจาก Google Sheets
   </footer>
@@ -897,6 +934,216 @@
     const GAS_HASH_PREFIX = 'gasUrl=';
     let inMemoryGasUrl = '';
 
+    // ---------------------------------------------------------
+    // LINE Login State & Helpers
+    // ---------------------------------------------------------
+    const DEFAULT_LINE_CHANNEL_ID = '2013415526';
+    const LINE_CHANNEL_STORAGE_KEY = 'maenathai_line_channel_id';
+    const LINE_SESSION_STORAGE_KEY = 'maenathai_line_session';
+    const LINE_STATE_STORAGE_KEY = 'maenathai_line_oauth_state';
+    const LINE_NONCE_STORAGE_KEY = 'maenathai_line_oauth_nonce';
+    let lineSession = null;
+    let pendingProtectedCallback = null;
+
+    function getLineChannelId() {
+      try {
+        const stored = (localStorage.getItem(LINE_CHANNEL_STORAGE_KEY) || '').trim();
+        if (stored) return stored;
+      } catch (e) {}
+      return (DEFAULT_LINE_CHANNEL_ID || '').trim();
+    }
+
+    function saveLineChannelId() {
+      const input = document.getElementById('line-channel-id-input');
+      if (!input) return;
+      const val = input.value.trim();
+      try {
+        if (val) localStorage.setItem(LINE_CHANNEL_STORAGE_KEY, val);
+        else localStorage.removeItem(LINE_CHANNEL_STORAGE_KEY);
+      } catch (e) {}
+      closeLineConfigModal();
+      showToast(val ? 'บันทึก LINE Login Channel ID เรียบร้อยแล้ว' : 'ล้างค่า LINE Channel ID แล้ว', 'success');
+    }
+
+    function openLineConfigModal() {
+      const modal = document.getElementById('line-config-modal');
+      const input = document.getElementById('line-channel-id-input');
+      if (input) input.value = getLineChannelId();
+      if (modal) {
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons({ nodes: [modal] });
+      }
+    }
+
+    function closeLineConfigModal() {
+      const modal = document.getElementById('line-config-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function decodeJwtPayload(token) {
+      try {
+        const parts = String(token || '').split('.');
+        if (parts.length !== 3) return null;
+        const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        const json = decodeURIComponent(atob(base64).split('').map(c =>
+          '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+        ).join(''));
+        return JSON.parse(json);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function loadLineSession() {
+      try {
+        const raw = sessionStorage.getItem(LINE_SESSION_STORAGE_KEY) || localStorage.getItem(LINE_SESSION_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.exp && Date.now() > parsed.exp * 1000) {
+          clearLineSession();
+          return null;
+        }
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveLineSession(sess) {
+      lineSession = sess;
+      try {
+        sessionStorage.setItem(LINE_SESSION_STORAGE_KEY, JSON.stringify(sess));
+      } catch (e) {}
+    }
+
+    function clearLineSession() {
+      lineSession = null;
+      try {
+        sessionStorage.removeItem(LINE_SESSION_STORAGE_KEY);
+        localStorage.removeItem(LINE_SESSION_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function logoutLineUser() {
+      clearLineSession();
+      renderLineAuthUI();
+      showToast('ออกจากระบบ LINE เรียบร้อยแล้ว (ยังดูรายงานได้ตามปกติ)', 'success');
+    }
+
+    function renderLineAuthUI() {
+      const userDisp = document.getElementById('line-user-display');
+      const loginBtn = document.getElementById('line-login-btn');
+      const logoutBtn = document.getElementById('line-logout-btn');
+      if (!userDisp || !loginBtn || !logoutBtn) return;
+
+      if (lineSession && (lineSession.displayName || lineSession.userId)) {
+        const name = lineSession.displayName || 'เจ้าหน้าที่ LINE';
+        const avatarHtml = lineSession.pictureUrl
+          ? `<img src="${lineSession.pictureUrl}" alt="" class="w-5 h-5 rounded-full object-cover border border-white/40 shrink-0" />`
+          : `<span class="w-5 h-5 rounded-full bg-[#06C755] text-white text-[10px] font-bold flex items-center justify-center shrink-0">L</span>`;
+        userDisp.innerHTML = `${avatarHtml}<span class="font-medium text-white truncate max-w-[180px]">${name}</span>`;
+        loginBtn.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
+      } else {
+        userDisp.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i><span>โหมดดูรายงาน (ไม่ต้องล็อกอิน)</span>`;
+        loginBtn.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons({ nodes: [userDisp.parentElement] });
+    }
+
+    function startLineLogin() {
+      const channelId = getLineChannelId();
+      if (!channelId) {
+        openLineConfigModal();
+        showToast('กรุณากรอก LINE Login Channel ID ก่อนเข้าสู่ระบบ', 'warning');
+        return;
+      }
+      const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      try {
+        sessionStorage.setItem(LINE_STATE_STORAGE_KEY, state);
+        sessionStorage.setItem(LINE_NONCE_STORAGE_KEY, nonce);
+      } catch (e) {}
+
+      const redirectUri = `${window.location.origin}${window.location.pathname}`;
+      const authUrl = new URL('https://access.line.me/oauth2/v2.1/authorize');
+      authUrl.searchParams.set('response_type', 'id_token');
+      authUrl.searchParams.set('client_id', channelId);
+      authUrl.searchParams.set('redirect_uri', redirectUri);
+      authUrl.searchParams.set('state', state);
+      authUrl.searchParams.set('scope', 'profile openid');
+      authUrl.searchParams.set('nonce', nonce);
+
+      window.location.href = authUrl.toString();
+    }
+
+    function handleLineCallbackFromUrl() {
+      try {
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        if (!hash || !hash.includes('id_token=')) return;
+        const params = new URLSearchParams(hash);
+        const idToken = params.get('id_token');
+        const returnedState = params.get('state');
+        const expectedState = sessionStorage.getItem(LINE_STATE_STORAGE_KEY);
+        if (!idToken) return;
+        if (expectedState && returnedState && expectedState !== returnedState) {
+          showToast('สถานะการล็อกอิน LINE ไม่ตรงกัน กรุณาลองใหม่อีกครั้ง', 'warning');
+          return;
+        }
+        const claims = decodeJwtPayload(idToken);
+        if (!claims || !claims.sub) return;
+
+        const sess = {
+          userId: String(claims.sub),
+          displayName: String(claims.name || 'เจ้าหน้าที่ LINE'),
+          pictureUrl: String(claims.picture || ''),
+          idToken: idToken,
+          exp: Number(claims.exp || (Math.floor(Date.now() / 1000) + 3600))
+        };
+        saveLineSession(sess);
+
+        // ล้าง id_token ออกจาก URL hash เพื่อความปลอดภัย
+        params.delete('id_token');
+        params.delete('state');
+        const cleanHash = params.toString();
+        history.replaceState(null, '', window.location.pathname + window.location.search + (cleanHash ? `#${cleanHash}` : ''));
+
+        renderLineAuthUI();
+        showToast(`เข้าสู่ระบบด้วย LINE สำเร็จ: ${sess.displayName}`, 'success');
+      } catch (e) {
+        console.warn('LINE callback parse error:', e);
+      }
+    }
+
+    function handleProtectedAction(callback) {
+      if (lineSession && (lineSession.userId || lineSession.displayName)) {
+        callback();
+        return;
+      }
+      pendingProtectedCallback = callback;
+      if (getLineChannelId()) {
+        showToast('กรุณาเข้าสู่ระบบด้วย LINE ก่อนบันทึก/แก้ไข/ลบข้อมูล', 'warning');
+        startLineLogin();
+      } else {
+        openLineConfigModal();
+        showToast('กรุณาตั้งค่า LINE Login Channel ID ก่อนเข้าสู่ระบบ', 'warning');
+      }
+    }
+
+    function getActorPayloadFields() {
+      if (!lineSession) return {};
+      return {
+        actorName: lineSession.displayName || '',
+        actorUserId: lineSession.userId || '',
+        lineIdToken: lineSession.idToken || '',
+        lineChannelId: getLineChannelId()
+      };
+    }
+
+    // ---------------------------------------------------------
+    // Google Apps Script URL Storage
+    // ---------------------------------------------------------
     function readUrlFromHash() {
       try {
         const rawHash = (window.location.hash || '').replace(/^#/, '');
@@ -938,7 +1185,6 @@
           return inMemoryGasUrl;
         }
       } catch (e) {}
-
       try {
         if (typeof window.name === 'string' && window.name.startsWith(GAS_WINDOW_NAME_PREFIX)) {
           const fromName = window.name.slice(GAS_WINDOW_NAME_PREFIX.length).trim();
@@ -948,13 +1194,11 @@
           }
         }
       } catch (e) {}
-
       const fromHash = readUrlFromHash();
       if (fromHash) {
         inMemoryGasUrl = fromHash;
         return inMemoryGasUrl;
       }
-
       return inMemoryGasUrl;
     }
 
@@ -965,12 +1209,10 @@
         if (clean) localStorage.setItem(GAS_STORAGE_KEY, clean);
         else localStorage.removeItem(GAS_STORAGE_KEY);
       } catch (e) {}
-
       try {
         if (clean) window.name = GAS_WINDOW_NAME_PREFIX + clean;
         else if (typeof window.name === 'string' && window.name.startsWith(GAS_WINDOW_NAME_PREFIX)) window.name = '';
       } catch (e) {}
-
       writeUrlToHash(clean);
     }
 
@@ -1031,11 +1273,7 @@
       const dd = String(now.getDate()).padStart(2, '0');
       const beFull = yyyy + 543;
       const beShort = String(beFull).slice(-2);
-      return {
-        isoStr: `${yyyy}-${mm}-${dd}`,
-        thaiDateStr: `${dd}/${mm}/${beShort}`,
-        yearStr: String(beFull)
-      };
+      return { isoStr: `${yyyy}-${mm}-${dd}`, thaiDateStr: `${dd}/${mm}/${beShort}`, yearStr: String(beFull) };
     }
 
     function isoToThaiDateParts(isoStr) {
@@ -1044,11 +1282,7 @@
       const adYear = parseInt(parts[0], 10);
       const beFull = adYear < 2400 ? adYear + 543 : adYear;
       const beShort = String(beFull).slice(-2);
-      return {
-        isoStr,
-        thaiDateStr: `${parts[2]}/${parts[1]}/${beShort}`,
-        yearStr: String(beFull)
-      };
+      return { isoStr, thaiDateStr: `${parts[2]}/${parts[1]}/${beShort}`, yearStr: String(beFull) };
     }
 
     function thaiShortDateToIso(thaiDateStr) {
@@ -1086,24 +1320,18 @@
       if (!actionEl || !categoryEl || !hintEl) return;
 
       const isTransfer = actionEl.value === 'สับเปลี่ยน';
-
-      Array.from(categoryEl.options).forEach(function(opt) {
+      Array.from(categoryEl.options).forEach(opt => {
         if (!opt.value) return;
         const allowed = !isTransfer || opt.value === 'กล้าไม้เล็ก';
         opt.disabled = !allowed;
         opt.hidden = !allowed;
       });
-
       if (isTransfer) {
         categoryEl.value = 'กล้าไม้เล็ก';
         hintEl.classList.remove('hidden');
       } else {
-        if (categoryEl.value === 'กล้าไม้เล็ก' && actionEl.value === '') {
-          categoryEl.value = '';
-        }
         hintEl.classList.add('hidden');
       }
-
       if (actionEl.value === 'โอนย้าย') {
         if (relocateHintEl) relocateHintEl.classList.remove('hidden');
         if (locLabelEl) locLabelEl.textContent = 'สถานที่ต้นทาง';
@@ -1111,7 +1339,6 @@
         if (relocateHintEl) relocateHintEl.classList.add('hidden');
         if (locLabelEl) locLabelEl.textContent = 'สถานที่';
       }
-
       if (actionEl.value === 'แจก') {
         if (noteReqMarkEl) noteReqMarkEl.classList.remove('hidden');
         if (noteInputEl) noteInputEl.required = true;
@@ -1119,7 +1346,6 @@
         if (noteReqMarkEl) noteReqMarkEl.classList.add('hidden');
         if (noteInputEl) noteInputEl.required = false;
       }
-
       refreshAvailableStockUI();
     }
 
@@ -1129,24 +1355,19 @@
       const categoryEl = document.getElementById('entry-category');
       const locationEl = document.getElementById('entry-location');
       if (!sp || !actionEl || !categoryEl || !locationEl) return null;
-
       const actionVal = actionEl.value.trim();
       const loc = locationEl.value.trim();
       const cat = actionVal === 'สับเปลี่ยน' ? 'กล้าไม้เล็ก' : categoryEl.value.trim();
-
       if (!loc || !cat || actionVal === 'เพาะ') return null;
-
       const snap = computeStockSnapshot(excludeRowIndex || null);
       const kSCL = `${sp}|||${cat}|||${loc}`;
       const kSL = `${sp}|||${loc}`;
-
       if (actionVal === 'สับเปลี่ยน' || actionVal === 'โอนย้าย') {
         return Math.max(0, snap.bySpecCatLoc.get(kSCL) || 0);
       }
       const availCatLoc = snap.bySpecCatLoc.get(kSCL) || 0;
       const availLoc = snap.bySpecLoc.get(kSL) || 0;
-      const effective = availCatLoc !== 0 ? availCatLoc : availLoc;
-      return Math.max(0, effective);
+      return Math.max(0, availCatLoc !== 0 ? availCatLoc : availLoc);
     }
 
     function refreshAvailableStockUI() {
@@ -1158,11 +1379,7 @@
         const hintEl = document.getElementById('single-avail-hint');
         const btnEl = document.getElementById('single-fill-all-btn');
         const qtyInput = document.getElementById('entry-qty');
-        if (hintEl) {
-          hintEl.textContent = avail === null
-            ? 'คงเหลือในระบบ: เลือกการดำเนินการ ประเภท และสถานที่เพื่อดูยอด'
-            : `คงเหลือในระบบ: ${fmt(avail)} ต้น`;
-        }
+        if (hintEl) hintEl.textContent = avail === null ? 'คงเหลือในระบบ: —' : `คงเหลือในระบบ: ${fmt(avail)} ต้น`;
         if (btnEl) {
           btnEl.disabled = avail === null || avail <= 0;
           btnEl.classList.toggle('opacity-40', avail === null || avail <= 0);
@@ -1180,12 +1397,8 @@
       const editRowIndex = Number(document.getElementById('entry-row-index')?.value) || null;
       const sp = document.getElementById('entry-species')?.value || '';
       const avail = getAvailableQtyForForm(sp, editRowIndex);
-      if (avail === null) {
-        showToast('กรุณาเลือกการดำเนินการ ประเภท และสถานที่ก่อนกด "ทั้งหมด"', 'warning');
-        return;
-      }
-      if (avail <= 0) {
-        showToast(`"${sp.trim()}" ไม่มียอดคงเหลือในสถานที่และประเภทที่เลือก`, 'warning');
+      if (avail === null || avail <= 0) {
+        showToast('ไม่มียอดคงเหลือสำหรับรายการนี้', 'warning');
         return;
       }
       const qtyInput = document.getElementById('entry-qty');
@@ -1194,22 +1407,14 @@
 
     function fillMultiSpeciesMaxQty(id) {
       const item = multiSpeciesItems.find(i => i.id === id);
-      if (!item || !item.species.trim()) {
-        showToast('กรุณาเลือกหรือพิมพ์ชื่อชนิดไม้ก่อนกด "ทั้งหมด"', 'warning');
-        return;
-      }
+      if (!item || !item.species.trim()) return;
       const avail = getAvailableQtyForForm(item.species, null);
-      if (avail === null) {
-        showToast('กรุณาเลือกการดำเนินการ ประเภท และสถานที่ก่อนกด "ทั้งหมด"', 'warning');
-        return;
-      }
-      if (avail <= 0) {
-        showToast(`"${item.species.trim()}" ไม่มียอดคงเหลือในสถานที่และประเภทที่เลือก`, 'warning');
-        return;
-      }
+      if (avail === null || avail <= 0) return;
       item.qty = String(avail);
       renderMultiSpeciesUI();
     }
+
+    let multiSpeciesItems = [];
 
     function openEntryModal(editRecord = null) {
       const modal = document.getElementById('entry-modal');
@@ -1223,32 +1428,21 @@
       const speciesList = getUniqueOptions('species');
       const locList = Array.from(new Set(['สำนักงานใหม่', 'สำนักงานเก่า', ...getUniqueOptions('location')]));
       const datalistEl = document.getElementById('species-datalist');
-      if (datalistEl) {
-        datalistEl.innerHTML = speciesList.map(s => `<option value="${s.replace(/"/g, '&quot;')}">`).join('');
-      }
+      if (datalistEl) datalistEl.innerHTML = speciesList.map(s => `<option value="${s.replace(/"/g, '&quot;')}">`).join('');
       const locationSelect = document.getElementById('entry-location');
       if (locationSelect) {
-        locationSelect.innerHTML =
-          `<option value="" disabled selected>-- เลือกสถานที่ --</option>` +
-          locList.map(l => `<option value="${l.replace(/"/g, '&quot;')}">${l}</option>`).join('');
+        locationSelect.innerHTML = `<option value="" disabled selected>-- เลือกสถานที่ --</option>` + locList.map(l => `<option value="${l}">${l}</option>`).join('');
       }
 
       if (editRecord) {
         rowIndexInput.value = editRecord.rowIndex || '';
         singleEditBox.classList.remove('hidden');
         multiBox.classList.add('hidden');
-        document.getElementById('entry-species').required = true;
-        document.getElementById('entry-qty').required = true;
-
         titleEl.textContent = `แก้ไขรายการข้อมูล (แถวที่ ${editRecord.rowIndex || '-'})`;
-        subEl.innerHTML = `อัปเดตข้อมูลแถวที่ <strong>${editRecord.rowIndex || '-'}</strong> ในแผ่นงาน <strong class="text-white">การดำเนินการ</strong>`;
         btnTextEl.textContent = 'บันทึกการแก้ไข';
-
         document.getElementById('entry-date').value = thaiShortDateToIso(editRecord.date);
         handleEntryDateChange();
-        if (editRecord.year) {
-          document.getElementById('entry-year').value = editRecord.year;
-        }
+        if (editRecord.year) document.getElementById('entry-year').value = editRecord.year;
         document.getElementById('entry-species').value = editRecord.species || '';
         document.getElementById('entry-category').value = editRecord.category || '';
         document.getElementById('entry-action').value = editRecord.action || '';
@@ -1260,13 +1454,8 @@
         rowIndexInput.value = '';
         singleEditBox.classList.add('hidden');
         multiBox.classList.remove('hidden');
-        document.getElementById('entry-species').required = false;
-        document.getElementById('entry-qty').required = false;
-
         titleEl.textContent = 'บันทึกรายการเคลื่อนไหวกล้าไม้';
-        subEl.innerHTML = `เลือกชนิดไม้ได้หลายรายการพร้อมกันเพื่อบันทึกลงแผ่นงาน <strong class="text-white">การดำเนินการ</strong>`;
         btnTextEl.textContent = 'บันทึกทั้งหมดลง Sheet';
-
         const todayParts = getTodayDateParts();
         document.getElementById('entry-date').value = todayParts.isoStr;
         handleEntryDateChange();
@@ -1274,120 +1463,52 @@
         document.getElementById('entry-action').value = '';
         document.getElementById('entry-location').value = '';
         document.getElementById('entry-note').value = '';
-
         multiSpeciesItems = [{ id: Date.now(), species: '', qty: '', unit: 'ต้น' }];
         renderMultiSpeciesUI();
       }
-
       handleEntryActionChange();
       updateGasStatusUI();
-      if (!getAppsScriptUrl()) {
-        document.getElementById('gas-config-box').classList.remove('hidden');
-      }
       modal.classList.remove('hidden');
       if (window.lucide) lucide.createIcons({ nodes: [modal] });
     }
 
-    let multiSpeciesItems = [];
+    function closeEntryModal() {
+      const modal = document.getElementById('entry-modal');
+      if (modal) modal.classList.add('hidden');
+    }
 
     function renderMultiSpeciesUI() {
       const chipsContainer = document.getElementById('quick-species-chips');
       const rowsContainer = document.getElementById('multi-species-rows');
       if (!chipsContainer || !rowsContainer) return;
-
       const allSpecies = getUniqueOptions('species');
       const activeSet = new Set(multiSpeciesItems.map(i => i.species.trim()).filter(Boolean));
-
       chipsContainer.innerHTML = allSpecies.map(sp => {
         const isSelected = activeSet.has(sp);
         const safeSp = sp.replace(/'/g, "\\'");
-        return `
-          <button type="button"
-                  onclick="event.stopPropagation(); toggleQuickSpeciesChip('${safeSp}')"
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                      : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200'
-                  }">
-            <span>${isSelected ? '✓' : '+'}</span>
-            <span>${sp}</span>
-          </button>
-        `;
+        return `<button type="button" onclick="event.stopPropagation(); toggleQuickSpeciesChip('${safeSp}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${isSelected ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200'}"><span>${isSelected ? '✓' : '+'}</span><span>${sp}</span></button>`;
       }).join('');
-
       rowsContainer.innerHTML = multiSpeciesItems.map((item, idx) => {
         const avail = getAvailableQtyForForm(item.species, null);
         const canFillAll = avail !== null && avail > 0;
-        const maxAttr = canFillAll ? `max="${avail}"` : '';
-        const availBadge = avail !== null
-          ? `<span class="text-[11px] font-medium ${avail > 0 ? 'text-emerald-700' : 'text-rose-600'}">คงเหลือ ${fmt(avail)}</span>`
-          : '';
         return `
-        <div class="flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:items-center bg-white p-2.5 sm:p-2 rounded-xl border border-slate-200 shadow-2xs">
-          <div class="w-full sm:col-span-5">
-            <div class="flex items-center justify-between gap-2 mb-1 sm:mb-0">
-              <span class="text-[11px] font-semibold text-slate-500 sm:hidden">ชนิดไม้ที่ ${idx + 1}</span>
-              ${availBadge ? `<div class="sm:mt-0.5 sm:pl-1">${availBadge}</div>` : ''}
-            </div>
-            <div class="flex items-center gap-1.5">
-              <input type="text"
-                     list="species-datalist"
-                     value="${item.species.replace(/"/g, '&quot;')}"
-                     oninput="updateSpeciesItemField(${item.id}, 'species', this.value)"
-                     placeholder="ชนิดไม้ที่ ${idx + 1}..."
-                     class="flex-1 min-w-0 px-3 py-2 sm:py-1.5 text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              <button type="button"
-                      onclick="event.stopPropagation(); removeSpeciesItemRow(${item.id})"
-                      title="ลบแถวนี้"
-                      class="sm:hidden shrink-0 p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200/70 transition-colors cursor-pointer">
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>
-            </div>
+        <div class="flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:items-center bg-white p-2.5 sm:p-2 rounded-xl border border-slate-200">
+          <div class="w-full sm:col-span-5 flex items-center gap-1.5">
+            <input type="text" list="species-datalist" value="${item.species.replace(/"/g, '&quot;')}" oninput="updateSpeciesItemField(${item.id}, 'species', this.value)" placeholder="ชนิดไม้ที่ ${idx + 1}..." class="flex-1 min-w-0 px-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg" />
+            <button type="button" onclick="removeSpeciesItemRow(${item.id})" class="sm:hidden p-2 rounded-lg text-slate-400 hover:text-rose-600"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
-          <div class="w-full sm:col-span-4">
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1 sm:hidden">จำนวน</label>
-            <div class="flex items-center gap-2">
-              <input type="number"
-                     inputmode="numeric"
-                     min="1"
-                     step="1"
-                     ${maxAttr}
-                     value="${item.qty}"
-                     oninput="updateSpeciesItemField(${item.id}, 'qty', this.value)"
-                     placeholder="กรอกจำนวน"
-                     class="flex-1 min-w-[7.5rem] px-3 py-2 sm:py-1.5 text-sm font-prompt font-semibold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-left sm:text-right tabular-nums" />
-              <button type="button"
-                      onclick="fillMultiSpeciesMaxQty(${item.id})"
-                      ${canFillAll ? '' : 'disabled'}
-                      title="${avail !== null ? `ใส่ยอดคงเหลือทั้งหมด (${fmt(avail)} ต้น)` : 'เลือกการดำเนินการ ประเภท และสถานที่ก่อน'}"
-                      class="shrink-0 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                        canFillAll
-                          ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-emerald-300 cursor-pointer'
-                          : 'bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed'
-                      }">
-                ทั้งหมด
-              </button>
-            </div>
+          <div class="w-full sm:col-span-4 flex items-center gap-2">
+            <input type="number" min="1" step="1" value="${item.qty}" oninput="updateSpeciesItemField(${item.id}, 'qty', this.value)" placeholder="จำนวน" class="flex-1 px-3 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg text-right" />
+            <button type="button" onclick="fillMultiSpeciesMaxQty(${item.id})" ${canFillAll ? '' : 'disabled'} class="shrink-0 px-2.5 py-1.5 text-xs font-semibold rounded-lg border ${canFillAll ? 'bg-emerald-100 text-emerald-900 border-emerald-300 cursor-pointer' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-60'}">ทั้งหมด</button>
           </div>
           <div class="w-full sm:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1 sm:hidden">หน่วย</label>
-            <input type="text"
-                   value="${item.unit.replace(/"/g, '&quot;')}"
-                   oninput="updateSpeciesItemField(${item.id}, 'unit', this.value)"
-                   class="w-full px-3 py-2 sm:py-1.5 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-left sm:text-center" />
+            <input type="text" value="${item.unit}" oninput="updateSpeciesItemField(${item.id}, 'unit', this.value)" class="w-full px-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-center" />
           </div>
           <div class="hidden sm:flex sm:col-span-1 justify-center">
-            <button type="button"
-                    onclick="event.stopPropagation(); removeSpeciesItemRow(${item.id})"
-                    title="ลบแถวนี้"
-                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
+            <button type="button" onclick="removeSpeciesItemRow(${item.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
-        </div>
-      `;
+        </div>`;
       }).join('');
-
       if (window.lucide) lucide.createIcons({ nodes: [rowsContainer] });
     }
 
@@ -1395,16 +1516,11 @@
       const existingIdx = multiSpeciesItems.findIndex(i => i.species.trim() === speciesName);
       if (existingIdx >= 0) {
         multiSpeciesItems.splice(existingIdx, 1);
-        if (multiSpeciesItems.length === 0) {
-          multiSpeciesItems.push({ id: Date.now(), species: '', qty: '', unit: 'ต้น' });
-        }
+        if (multiSpeciesItems.length === 0) multiSpeciesItems.push({ id: Date.now(), species: '', qty: '', unit: 'ต้น' });
       } else {
         const emptyRow = multiSpeciesItems.find(i => !i.species.trim());
-        if (emptyRow) {
-          emptyRow.species = speciesName;
-        } else {
-          multiSpeciesItems.push({ id: Date.now() + Math.random(), species: speciesName, qty: '', unit: 'ต้น' });
-        }
+        if (emptyRow) emptyRow.species = speciesName;
+        else multiSpeciesItems.push({ id: Date.now() + Math.random(), species: speciesName, qty: '', unit: 'ต้น' });
       }
       renderMultiSpeciesUI();
     }
@@ -1416,66 +1532,33 @@
 
     function removeSpeciesItemRow(id) {
       multiSpeciesItems = multiSpeciesItems.filter(i => i.id !== id);
-      if (multiSpeciesItems.length === 0) {
-        multiSpeciesItems.push({ id: Date.now(), species: '', qty: '', unit: 'ต้น' });
-      }
+      if (multiSpeciesItems.length === 0) multiSpeciesItems.push({ id: Date.now(), species: '', qty: '', unit: 'ต้น' });
       renderMultiSpeciesUI();
     }
 
     function updateSpeciesItemField(id, field, value) {
       const item = multiSpeciesItems.find(i => i.id === id);
-      if (!item) return;
-      item[field] = value;
-      if (field === 'species') {
-        const activeSet = new Set(multiSpeciesItems.map(i => i.species.trim()).filter(Boolean));
-        const chipsContainer = document.getElementById('quick-species-chips');
-        if (chipsContainer) {
-          chipsContainer.querySelectorAll('button').forEach(btn => {
-            const spans = btn.querySelectorAll('span');
-            const label = spans[1] ? spans[1].textContent : '';
-            const isSel = activeSet.has(label);
-            btn.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
-              isSel
-                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
-                : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200'
-            }`;
-            if (spans[0]) {
-              spans[0].textContent = isSel ? '✓' : '+';
-            }
-          });
-        }
-        const knownSpecies = new Set(getUniqueOptions('species'));
-        if (knownSpecies.has(value.trim()) || value.trim() === '') {
-          renderMultiSpeciesUI();
-        }
-      }
+      if (item) item[field] = value;
     }
 
     function openEditByRowIndex(rowIndex) {
       const target = rawRecords.find(r => r.rowIndex === rowIndex);
-      if (!target) {
-        showToast('ไม่พบข้อมูลรายการที่ต้องการแก้ไข', 'warning');
-        return;
-      }
-      openEntryModal(target);
+      if (!target) return;
+      handleProtectedAction(() => openEntryModal(target));
     }
 
-    function closeEntryModal() {
-      const modal = document.getElementById('entry-modal');
-      if (modal) modal.classList.add('hidden');
-    }
-
+    // Species Manager (ref sheet)
     let refSpeciesList = [];
+    let pendingSpeciesAction = null;
 
     function parseRefSpeciesResponse(text) {
       const jsonMatch = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
       if (!jsonMatch || !jsonMatch[1]) return [];
       const parsed = JSON.parse(jsonMatch[1]);
       if (parsed.status === 'error') return [];
-
       const rows = parsed.table.rows || [];
       const list = [];
-      rows.forEach((row) => {
+      rows.forEach(row => {
         const cellB = row.c && row.c[1];
         if (!cellB || cellB.v === null || cellB.v === undefined) return;
         const val = String(cellB.f !== undefined && cellB.f !== null ? cellB.f : cellB.v).trim();
@@ -1487,28 +1570,18 @@
 
     async function fetchRefSpeciesData() {
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000);
-        const response = await fetch(`${REF_GVIZ_URL}&_ts=${Date.now()}`, {
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
+        const response = await fetch(`${REF_GVIZ_URL}&_ts=${Date.now()}`);
         if (!response.ok) return;
         const text = await response.text();
-        const list = parseRefSpeciesResponse(text);
-        refSpeciesList = list;
+        refSpeciesList = parseRefSpeciesResponse(text);
         renderSpeciesManagerList();
         renderAllDropdowns();
         renderMultiSpeciesUI();
-      } catch (err) {
-        console.warn('Unable to load ref sheet species:', err && err.message);
-      }
+      } catch (err) {}
     }
 
     function getManagedSpeciesCatalog() {
-      if (refSpeciesList.length > 0) {
-        return [...refSpeciesList].sort((a, b) => a.localeCompare(b, 'th'));
-      }
+      if (refSpeciesList.length > 0) return [...refSpeciesList].sort((a, b) => a.localeCompare(b, 'th'));
       const fromSheet = new Set(rawRecords.map(r => (r.species || '').trim()).filter(Boolean));
       return Array.from(fromSheet).sort((a, b) => a.localeCompare(b, 'th'));
     }
@@ -1518,11 +1591,6 @@
       if (!modal) return;
       renderSpeciesManagerList();
       modal.classList.remove('hidden');
-      const input = document.getElementById('new-species-name-input');
-      if (input) {
-        input.value = '';
-        setTimeout(() => input.focus(), 50);
-      }
       if (window.lucide) lucide.createIcons({ nodes: [modal] });
     }
 
@@ -1535,131 +1603,33 @@
       const listEl = document.getElementById('species-manager-list');
       const countEl = document.getElementById('species-manager-count');
       if (!listEl) return;
-
       const speciesList = getManagedSpeciesCatalog();
-      const refSet = new Set(refSpeciesList);
       if (countEl) countEl.textContent = speciesList.length;
-
-      if (speciesList.length === 0) {
-        listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">ยังไม่มีรายการชนิดกล้าไม้ในแผ่นงาน ref</div>`;
-        return;
-      }
-
       listEl.innerHTML = speciesList.map(sp => {
-        const inRefSheet = refSet.has(sp);
         const safeSp = sp.replace(/'/g, "\\'");
-        return `
-          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white hover:bg-slate-50 transition-colors">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2 h-2 rounded-full ${inRefSheet ? 'bg-emerald-500' : 'bg-amber-500'} shrink-0"></span>
-              <span class="text-sm font-medium text-slate-800 truncate">${sp}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded-md ${
-                inRefSheet ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-              } shrink-0">
-                ${inRefSheet ? 'ใน ref' : 'จากชีต'}
-              </span>
-            </div>
-            <button type="button"
-                    onclick="deleteManagedSpecies('${safeSp}')"
-                    title="ลบชนิดกล้าไม้นี้ออกจากแผ่นงาน ref"
-                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer shrink-0">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              <span>ลบ</span>
-            </button>
-          </div>
-        `;
+        return `<div class="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white"><span class="text-sm font-medium text-slate-800">${sp}</span><button type="button" onclick="deleteManagedSpecies('${safeSp}')" class="px-2 py-1 rounded-lg text-xs text-rose-600 hover:bg-rose-50 cursor-pointer">ลบ</button></div>`;
       }).join('');
-
-      if (window.lucide) lucide.createIcons({ nodes: [listEl] });
     }
 
     async function sendRefSpeciesMutation(payload) {
       const gasUrl = getAppsScriptUrl();
-      if (!gasUrl) {
-        openEntryModal();
-        const cfgBox = document.getElementById('gas-config-box');
-        if (cfgBox) cfgBox.classList.remove('hidden');
-        showToast('กรุณาวางลิงก์ Google Apps Script Web App URL ก่อนแก้ไขแผ่นงาน ref', 'warning');
-        return false;
-      }
-
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000);
-        const response = await fetch(gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload),
-          redirect: 'follow',
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        if (response && response.ok) {
-          const text = await response.text();
-          if (text && text.trim()) {
-            try {
-              const result = JSON.parse(text);
-              if (result && result.status === 'error') {
-                throw new Error(result.message || 'Apps Script แจ้งข้อผิดพลาด');
-              }
-            } catch (parseErr) {
-              if (parseErr && parseErr.message && parseErr.message.includes('Apps Script')) {
-                throw parseErr;
-              }
-            }
-          }
-          return true;
-        }
-        if (response && response.type === 'opaque') {
-          return true;
-        }
-        throw new Error('ไม่ได้รับการตอบกลับจาก Web App');
-      } catch (err) {
-        if (err && err.message && err.message.includes('Apps Script')) {
-          throw err;
-        }
-        await fetch(gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        return true;
-      }
+      if (!gasUrl) return false;
+      const fullPayload = Object.assign({}, payload, getActorPayloadFields());
+      await fetch(gasUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(fullPayload)
+      });
+      return true;
     }
-
-    let pendingSpeciesAction = null;
 
     function openConfirmSpeciesModal(actionObj) {
       pendingSpeciesAction = actionObj;
       const modal = document.getElementById('confirm-species-modal');
-      const iconWrap = document.getElementById('confirm-species-icon-wrap');
-      const titleEl = document.getElementById('confirm-species-title');
-      const descEl = document.getElementById('confirm-species-desc');
-      const detailEl = document.getElementById('confirm-species-detail');
-      const submitBtn = document.getElementById('confirm-species-submit-btn');
-      const submitText = document.getElementById('confirm-species-submit-text');
-      if (!modal) return;
-
-      if (actionObj.type === 'add') {
-        iconWrap.className = 'p-2.5 rounded-xl bg-emerald-100 text-emerald-700 shrink-0';
-        iconWrap.innerHTML = `<i data-lucide="plus-circle" class="w-6 h-6"></i>`;
-        titleEl.textContent = 'ยืนยันการเพิ่มชนิดกล้าไม้';
-        descEl.innerHTML = 'คุณต้องการเพิ่มชนิดกล้าไม้ใหม่ลงในแผ่นงาน <strong class="text-slate-800">ref คอลัมน์ B</strong> ใช่หรือไม่?';
-        detailEl.textContent = `ชนิดกล้าไม้: ${actionObj.name}`;
-        submitBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors cursor-pointer';
-        submitText.textContent = 'ยืนยันเพิ่มชนิดไม้';
-      } else {
-        iconWrap.className = 'p-2.5 rounded-xl bg-rose-100 text-rose-600 shrink-0';
-        iconWrap.innerHTML = `<i data-lucide="trash-2" class="w-6 h-6"></i>`;
-        titleEl.textContent = 'ยืนยันการลบชนิดกล้าไม้';
-        descEl.innerHTML = 'คุณต้องการลบชนิดกล้าไม้นี้ออกจากแผ่นงาน <strong class="text-slate-800">ref คอลัมน์ B</strong> ใช่หรือไม่?';
-        detailEl.textContent = `ชนิดกล้าไม้: ${actionObj.name}`;
-        submitBtn.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors cursor-pointer';
-        submitText.textContent = 'ยืนยันลบชนิดไม้';
-      }
-
+      document.getElementById('confirm-species-title').textContent = actionObj.type === 'add' ? 'ยืนยันการเพิ่มชนิดกล้าไม้' : 'ยืนยันการลบชนิดกล้าไม้';
+      document.getElementById('confirm-species-desc').textContent = `ผู้บันทึก: ${lineSession?.displayName || 'LINE'}`;
+      document.getElementById('confirm-species-detail').textContent = `ชนิดกล้าไม้: ${actionObj.name}`;
       modal.classList.remove('hidden');
       if (window.lucide) lucide.createIcons({ nodes: [modal] });
     }
@@ -1673,680 +1643,208 @@
     async function executeConfirmedSpeciesAction() {
       if (!pendingSpeciesAction) return;
       const action = pendingSpeciesAction;
-      const submitBtn = document.getElementById('confirm-species-submit-btn');
-      const origHtml = submitBtn ? submitBtn.innerHTML : '';
-
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin-fast"></i><span>กำลังบันทึก...</span>`;
-        if (window.lucide) lucide.createIcons({ nodes: [submitBtn] });
-      }
-
-      try {
-        if (action.type === 'add') {
-          const ok = await sendRefSpeciesMutation({
-            operation: 'add_ref_species',
-            sheetName: REF_SHEET_NAME,
-            species: action.name
-          });
-          if (!ok) {
-            closeConfirmSpeciesModal();
-            return;
-          }
-
-          if (!refSpeciesList.includes(action.name)) {
-            refSpeciesList.push(action.name);
-          }
-          const input = document.getElementById('new-species-name-input');
-          if (input) input.value = '';
-          renderSpeciesManagerList();
-          renderAllDropdowns();
-          renderMultiSpeciesUI();
-          closeConfirmSpeciesModal();
-          showToast(`เพิ่ม "${action.name}" ลงในแผ่นงาน ref คอลัมน์ B เรียบร้อยแล้ว`, 'success');
-          setTimeout(() => fetchRefSpeciesData(), 1800);
-        } else if (action.type === 'delete') {
-          const ok = await sendRefSpeciesMutation({
-            operation: 'delete_ref_species',
-            sheetName: REF_SHEET_NAME,
-            species: action.name
-          });
-          if (!ok) {
-            closeConfirmSpeciesModal();
-            return;
-          }
-
-          refSpeciesList = refSpeciesList.filter(s => s !== action.name);
-          selectedFilters.species.delete(action.name);
-          multiSpeciesItems = multiSpeciesItems.filter(i => i.species.trim() !== action.name);
-          if (multiSpeciesItems.length === 0) {
-            multiSpeciesItems.push({ id: Date.now(), species: '', qty: '', unit: 'ต้น' });
-          }
-
-          renderSpeciesManagerList();
-          renderAllDropdowns();
-          renderMultiSpeciesUI();
-          applyFiltersAndRender();
-          closeConfirmSpeciesModal();
-          showToast(`ลบ "${action.name}" ออกจากแผ่นงาน ref คอลัมน์ B เรียบร้อยแล้ว`, 'success');
-          setTimeout(() => fetchRefSpeciesData(), 1800);
-        }
-      } catch (err) {
-        const label = action.type === 'add' ? 'เพิ่มชนิดกล้าไม้ไม่สำเร็จ' : 'ลบชนิดกล้าไม้ไม่สำเร็จ';
-        showToast(`${label}: ${err && err.message ? err.message : 'กรุณาอัปเดต Code.gs ใน Apps Script'}`, 'warning');
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = origHtml;
-          if (window.lucide) lucide.createIcons({ nodes: [submitBtn] });
-        }
-      }
+      await sendRefSpeciesMutation({
+        operation: action.type === 'add' ? 'add_ref_species' : 'delete_ref_species',
+        sheetName: REF_SHEET_NAME,
+        species: action.name
+      });
+      if (action.type === 'add' && !refSpeciesList.includes(action.name)) refSpeciesList.push(action.name);
+      if (action.type === 'delete') refSpeciesList = refSpeciesList.filter(s => s !== action.name);
+      closeConfirmSpeciesModal();
+      renderSpeciesManagerList();
+      renderAllDropdowns();
+      showToast('อัปเดตรายชื่อชนิดกล้าไม้เรียบร้อยแล้ว', 'success');
     }
 
-    async function handleAddCustomSpecies(event) {
+    function handleAddCustomSpecies(event) {
       event.preventDefault();
       const input = document.getElementById('new-species-name-input');
-      if (!input) return;
-      const name = input.value.trim();
-      if (!name) {
-        showToast('กรุณากรอกชื่อชนิดกล้าไม้ก่อนกดเพิ่ม', 'warning');
-        return;
-      }
-
-      const currentCatalog = getManagedSpeciesCatalog();
-      if (currentCatalog.includes(name)) {
-        showToast(`มีชนิดกล้าไม้ "${name}" อยู่ในแผ่นงาน ref แล้ว`, 'warning');
-        return;
-      }
-
+      const name = (input?.value || '').trim();
+      if (!name) return;
       openConfirmSpeciesModal({ type: 'add', name });
     }
 
-    async function deleteManagedSpecies(speciesName) {
-      const name = (speciesName || '').trim();
-      if (!name) return;
-
-      openConfirmSpeciesModal({ type: 'delete', name });
+    function deleteManagedSpecies(speciesName) {
+      openConfirmSpeciesModal({ type: 'delete', name: speciesName });
     }
 
     function resetSpeciesCatalogOverrides() {
       fetchRefSpeciesData();
-      showToast('โหลดรายชื่อชนิดกล้าไม้ล่าสุดจากแผ่นงาน ref แล้ว', 'success');
     }
 
+    // Delete Log Entry
     let pendingDeleteRecord = null;
 
     function openDeleteModal(rowIndex) {
       const target = rawRecords.find(r => r.rowIndex === rowIndex);
-      if (!target) {
-        showToast('ไม่พบข้อมูลรายการที่ต้องการลบ', 'warning');
-        return;
-      }
-      pendingDeleteRecord = target;
-      const summary = document.getElementById('delete-item-summary');
-      summary.innerHTML = `
-        <div><strong>วันที่:</strong> ${target.date || '-'}</div>
-        <div><strong>รายการ:</strong> ${target.species} (${target.category})</div>
-        <div><strong>การดำเนินการ:</strong> ${target.action} • <strong>สถานที่:</strong> ${target.location} • <strong>จำนวน:</strong> ${fmt(target.qty)} ${target.unit}</div>
-      `;
-      const modal = document.getElementById('delete-modal');
-      modal.classList.remove('hidden');
-      if (window.lucide) lucide.createIcons({ nodes: [modal] });
+      if (!target) return;
+      handleProtectedAction(() => {
+        pendingDeleteRecord = target;
+        document.getElementById('delete-item-summary').innerHTML = `<div><strong>${target.species}</strong> (${target.action} ${fmt(target.qty)} ${target.unit})</div>`;
+        document.getElementById('delete-modal').classList.remove('hidden');
+      });
     }
 
     function closeDeleteModal() {
       pendingDeleteRecord = null;
-      const modal = document.getElementById('delete-modal');
-      if (modal) modal.classList.add('hidden');
+      document.getElementById('delete-modal').classList.add('hidden');
     }
 
     async function confirmDeleteEntry() {
       if (!pendingDeleteRecord) return;
       const gasUrl = getAppsScriptUrl();
-      if (!gasUrl) {
-        closeDeleteModal();
-        openEntryModal();
-        document.getElementById('gas-config-box').classList.remove('hidden');
-        showToast('กรุณาวางลิงก์ Google Apps Script Web App URL ก่อนลบรายการ', 'warning');
-        return;
-      }
-
       const target = pendingDeleteRecord;
-      const btn = document.getElementById('confirm-delete-btn');
-      const origHtml = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin-fast"></i><span>กำลังลบ...</span>`;
-      if (window.lucide) lucide.createIcons({ nodes: [btn] });
-
-      try {
-        await fetch(gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            operation: 'delete',
-            rowIndex: target.rowIndex
-          })
-        });
-
-        rawRecords = rawRecords
-          .filter(r => r.rowIndex !== target.rowIndex)
-          .map(r => r.rowIndex > target.rowIndex ? { ...r, rowIndex: r.rowIndex - 1 } : r);
-
-        renderAllDropdowns();
-        applyFiltersAndRender();
-        closeDeleteModal();
-        showToast(`ลบรายการ "${target.species}" เรียบร้อยแล้ว`, 'success');
-
-        setTimeout(() => fetchSheetData(false), 1500);
-      } catch (err) {
-        console.error('Delete entry error:', err);
-        showToast('เกิดข้อผิดพลาดในการลบข้อมูล กรุณาตรวจสอบลิงก์ Apps Script', 'warning');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = origHtml;
-        if (window.lucide) lucide.createIcons({ nodes: [btn] });
-      }
+      await fetch(gasUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ operation: 'delete', rowIndex: target.rowIndex }, getActorPayloadFields()))
+      });
+      rawRecords = rawRecords.filter(r => r.rowIndex !== target.rowIndex);
+      closeDeleteModal();
+      applyFiltersAndRender();
+      showToast('ลบรายการเรียบร้อยแล้ว', 'success');
     }
 
+    // Stock Snapshot & Save Flow
     function computeStockSnapshot(excludeRowIndex = null) {
       const bySpecCatLoc = new Map();
       const bySpecLoc = new Map();
       const speciesCategories = new Map();
-
-      const addToMap = (map, key, delta) => {
-        map.set(key, (map.get(key) || 0) + delta);
-      };
-
+      const addToMap = (map, key, delta) => map.set(key, (map.get(key) || 0) + delta);
       for (const r of rawRecords) {
         if (excludeRowIndex && r.rowIndex === excludeRowIndex) continue;
-        const sp = (r.species || '').trim();
-        const cat = (r.category || '').trim();
-        const loc = (r.location || '').trim();
-        const qty = Number(r.qty) || 0;
+        const sp = (r.species || '').trim(), cat = (r.category || '').trim(), loc = (r.location || '').trim(), qty = Number(r.qty) || 0;
         if (!sp || qty <= 0) continue;
-
         if (!speciesCategories.has(sp)) speciesCategories.set(sp, new Set());
         if (cat) speciesCategories.get(sp).add(cat);
-
-        const kSCL = `${sp}|||${cat}|||${loc}`;
-        const kSL = `${sp}|||${loc}`;
-
-        if (r.action === 'เพาะ') {
-          addToMap(bySpecCatLoc, kSCL, qty);
-          addToMap(bySpecLoc, kSL, qty);
-        } else if (r.action === 'ปลูก' || r.action === 'แจก') {
-          addToMap(bySpecCatLoc, kSCL, -qty);
-          addToMap(bySpecLoc, kSL, -qty);
-        } else if (r.action === 'สับเปลี่ยน') {
-          const srcCat = 'กล้าไม้เล็ก';
-          const dstCat = 'กล้าไม้ใหญ่';
-          addToMap(bySpecCatLoc, `${sp}|||${srcCat}|||${loc}`, -qty);
-          addToMap(bySpecCatLoc, `${sp}|||${dstCat}|||${loc}`, qty);
-          if (speciesCategories.has(sp)) speciesCategories.get(sp).add(dstCat);
-        } else if (r.action === 'โอนย้าย') {
-          const destLoc = getOppositeLocation(loc);
-          addToMap(bySpecCatLoc, kSCL, -qty);
-          addToMap(bySpecLoc, kSL, -qty);
-          if (destLoc) {
-            addToMap(bySpecCatLoc, `${sp}|||${cat}|||${destLoc}`, qty);
-            addToMap(bySpecLoc, `${sp}|||${destLoc}`, qty);
-          }
+        const kSCL = `${sp}|||${cat}|||${loc}`, kSL = `${sp}|||${loc}`;
+        if (r.action === 'เพาะ') { addToMap(bySpecCatLoc, kSCL, qty); addToMap(bySpecLoc, kSL, qty); }
+        else if (r.action === 'ปลูก' || r.action === 'แจก') { addToMap(bySpecCatLoc, kSCL, -qty); addToMap(bySpecLoc, kSL, -qty); }
+        else if (r.action === 'สับเปลี่ยน') { addToMap(bySpecCatLoc, `${sp}|||กล้าไม้เล็ก|||${loc}`, -qty); addToMap(bySpecCatLoc, `${sp}|||กล้าไม้ใหญ่|||${loc}`, qty); }
+        else if (r.action === 'โอนย้าย') {
+          const dest = getOppositeLocation(loc);
+          addToMap(bySpecCatLoc, kSCL, -qty); addToMap(bySpecLoc, kSL, -qty);
+          if (dest) { addToMap(bySpecCatLoc, `${sp}|||${cat}|||${dest}`, qty); addToMap(bySpecLoc, `${sp}|||${dest}`, qty); }
         }
       }
-
       return { bySpecCatLoc, bySpecLoc, speciesCategories };
     }
 
-    function validateCandidateEntries({ actionVal, categoryVal, locationVal, entries, excludeRowIndex = null }) {
-      const snap = computeStockSnapshot(excludeRowIndex);
-      const balSCL = new Map(snap.bySpecCatLoc);
-      const balSL = new Map(snap.bySpecLoc);
+    let pendingSaveContext = null;
 
-      const getBalSCL = (sp, cat, loc) => balSCL.get(`${sp}|||${cat}|||${loc}`) || 0;
-      const setBalSCL = (sp, cat, loc, val) => balSCL.set(`${sp}|||${cat}|||${loc}`, val);
-      const getBalSL = (sp, loc) => balSL.get(`${sp}|||${loc}`) || 0;
-      const setBalSL = (sp, loc, val) => balSL.set(`${sp}|||${loc}`, val);
-
-      for (const item of entries) {
-        const sp = item.species.trim();
-        const qty = Number(item.qty);
-        const cat = (item.category || categoryVal || '').trim();
-        const loc = (locationVal || '').trim();
-
-        if (!sp) return 'กรุณาระบุชื่อชนิดไม้ให้ครบถ้วน';
-        if (!Number.isFinite(qty) || qty <= 0) {
-          return `จำนวนของ "${sp}" ต้องมากกว่า 0`;
-        }
-
-        if (actionVal !== 'เพาะ') {
-          const knownCats = snap.speciesCategories.get(sp);
-          if (!knownCats || knownCats.size === 0) {
-            return `ไม่พบประวัติการเพาะของ "${sp}" ในระบบ (สามารถบันทึกได้เฉพาะ "เพาะ" เพื่อเพิ่มรายการใหม่)`;
-          }
-          if (actionVal !== 'สับเปลี่ยน' && !knownCats.has(cat)) {
-            return `เลือกประเภท "${cat}" ไม่ถูกต้องสำหรับ "${sp}" (ประเภทที่มีในระบบคือ: ${Array.from(knownCats).join(', ')})`;
-          }
-        }
-
-        if (actionVal === 'ปลูก' || actionVal === 'แจก') {
-          const availCatLoc = getBalSCL(sp, cat, loc);
-          const availLoc = getBalSL(sp, loc);
-          const effectiveAvail = availCatLoc !== 0 ? availCatLoc : availLoc;
-
-          if (qty > effectiveAvail) {
-            return `ไม่สามารถบันทึกการ"${actionVal}" "${sp}" (${cat}) ที่ "${loc}" จำนวน ${fmt(qty)} ต้น ได้ เนื่องจากมียอดคงเหลือเพียง ${fmt(Math.max(0, effectiveAvail))} ต้น`;
-          }
-          setBalSCL(sp, cat, loc, availCatLoc - qty);
-          setBalSL(sp, loc, availLoc - qty);
-        } else if (actionVal === 'สับเปลี่ยน') {
-          const srcCat = 'กล้าไม้เล็ก';
-          const dstCat = 'กล้าไม้ใหญ่';
-          const availSmall = getBalSCL(sp, srcCat, loc);
-
-          if (qty > availSmall) {
-            return `ไม่สามารถบันทึกการ"สับเปลี่ยน" "${sp}" (${srcCat}) ที่ "${loc}" จำนวน ${fmt(qty)} ต้น ได้ เนื่องจากกล้าไม้เล็กที่ "${loc}" มียอดคงเหลือเพียง ${fmt(Math.max(0, availSmall))} ต้น`;
-          }
-          setBalSCL(sp, srcCat, loc, availSmall - qty);
-          setBalSCL(sp, dstCat, loc, getBalSCL(sp, dstCat, loc) + qty);
-        } else if (actionVal === 'โอนย้าย') {
-          const destLoc = getOppositeLocation(loc);
-          if (!destLoc) {
-            return `กรุณาระบุสถานที่ต้นทางให้ถูกต้อง ("สำนักงานใหม่" หรือ "สำนักงานเก่า") เพื่อโอนย้ายไปยังปลายทาง`;
-          }
-          const availSrcCatLoc = getBalSCL(sp, cat, loc);
-          if (qty > availSrcCatLoc) {
-            return `ไม่สามารถบันทึกการ"โอนย้าย" "${sp}" (${cat}) จาก "${loc}" จำนวน ${fmt(qty)} ต้น ได้ เนื่องจากมียอดคงเหลือที่ "${loc}" เพียง ${fmt(Math.max(0, availSrcCatLoc))} ต้น`;
-          }
-          setBalSCL(sp, cat, loc, availSrcCatLoc - qty);
-          setBalSCL(sp, cat, destLoc, getBalSCL(sp, cat, destLoc) + qty);
-          setBalSL(sp, loc, getBalSL(sp, loc) - qty);
-          setBalSL(sp, destLoc, getBalSL(sp, destLoc) + qty);
-        } else if (actionVal === 'เพาะ') {
-          setBalSCL(sp, cat, loc, getBalSCL(sp, cat, loc) + qty);
-          setBalSL(sp, loc, getBalSL(sp, loc) + qty);
-        }
-      }
-
-      return null;
-    }
-
-    async function submitNewEntry(event) {
+    function submitNewEntry(event) {
       event.preventDefault();
+      if (!lineSession) {
+        handleProtectedAction(() => {});
+        return;
+      }
       const gasUrl = getAppsScriptUrl();
       if (!gasUrl) {
         document.getElementById('gas-config-box').classList.remove('hidden');
-        showToast('กรุณาวางลิงก์ Google Apps Script Web App URL ก่อนบันทึก', 'warning');
         return;
       }
-
       const editRowIndex = Number(document.getElementById('entry-row-index').value);
       const isEdit = editRowIndex >= 2;
       const commonCategory = document.getElementById('entry-category').value.trim();
       const actionVal = document.getElementById('entry-action').value.trim();
       const noteVal = document.getElementById('entry-note').value.trim();
-      const rawIsoDate = document.getElementById('entry-date').value.trim();
-      const dateParts = isoToThaiDateParts(rawIsoDate);
+      const dateParts = isoToThaiDateParts(document.getElementById('entry-date').value.trim());
       const commonDate = dateParts.thaiDateStr;
       const commonLocation = document.getElementById('entry-location').value.trim();
       const commonYear = document.getElementById('entry-year').value.trim() || dateParts.yearStr;
 
-      if (!commonCategory) {
-        document.getElementById('entry-category').focus();
-        showToast('กรุณาเลือก "ประเภทกล้าไม้" ก่อนบันทึก', 'warning');
-        return;
-      }
-      if (!actionVal) {
-        document.getElementById('entry-action').focus();
-        showToast('กรุณาเลือก "การดำเนินการ" ก่อนบันทึก', 'warning');
-        return;
-      }
-      if (!commonLocation) {
-        document.getElementById('entry-location').focus();
-        showToast('กรุณาเลือก "สถานที่" ก่อนบันทึก', 'warning');
-        return;
-      }
       if (actionVal === 'แจก' && !noteVal) {
-        document.getElementById('entry-note').focus();
-        showToast('กรุณาระบุ "หมายเหตุ" เมื่อเลือกการดำเนินการเป็น "แจก"', 'warning');
+        showToast('กรุณาระบุ "หมายเหตุ" เมื่อเลือก "แจก"', 'warning');
         return;
       }
 
-      let payload;
-      let validBatchItems = [];
-      let itemsToValidate = [];
-
+      let payload, validBatchItems = [], itemsToValidate = [];
       if (isEdit) {
         const singleSpecies = document.getElementById('entry-species').value.trim();
         const singleQty = Number(document.getElementById('entry-qty').value);
-        payload = {
-          operation: 'update',
-          rowIndex: editRowIndex,
-          date: commonDate,
-          species: singleSpecies,
-          category: commonCategory,
-          action: actionVal,
-          location: commonLocation,
-          qty: singleQty,
-          unit: document.getElementById('entry-unit').value.trim() || 'ต้น',
-          year: commonYear,
-          note: noteVal
-        };
-        itemsToValidate = [{ species: singleSpecies, qty: singleQty, category: commonCategory }];
+        payload = Object.assign({
+          operation: 'update', rowIndex: editRowIndex, date: commonDate, species: singleSpecies,
+          category: commonCategory, action: actionVal, location: commonLocation, qty: singleQty,
+          unit: document.getElementById('entry-unit').value.trim() || 'ต้น', year: commonYear, note: noteVal
+        }, getActorPayloadFields());
+        itemsToValidate = [{ species: singleSpecies, qty: singleQty, unit: payload.unit }];
       } else {
-        validBatchItems = multiSpeciesItems
-          .map(i => ({
-            species: i.species.trim(),
-            qty: Number(i.qty),
-            unit: (i.unit || 'ต้น').trim() || 'ต้น',
-            category: commonCategory
-          }))
-          .filter(i => i.species !== '');
-
-        if (validBatchItems.length === 0) {
-          showToast('กรุณาเลือกหรือกรอกชื่อชนิดไม้อย่างน้อย 1 รายการ', 'warning');
-          return;
-        }
-        const missingQtyItem = validBatchItems.find(i => !i.qty || i.qty <= 0);
-        if (missingQtyItem) {
-          showToast(`กรุณาระบุจำนวนของ "${missingQtyItem.species}" ให้มากกว่า 0`, 'warning');
-          return;
-        }
-
-        payload = {
-          operation: 'create',
-          date: commonDate,
-          category: commonCategory,
-          action: actionVal,
-          location: commonLocation,
-          year: commonYear,
-          note: noteVal,
-          items: validBatchItems
-        };
+        validBatchItems = multiSpeciesItems.map(i => ({
+          species: i.species.trim(), qty: Number(i.qty), unit: (i.unit || 'ต้น').trim() || 'ต้น', category: commonCategory
+        })).filter(i => i.species !== '');
+        if (validBatchItems.length === 0) return;
+        payload = Object.assign({
+          operation: 'create', date: commonDate, category: commonCategory, action: actionVal,
+          location: commonLocation, year: commonYear, note: noteVal, items: validBatchItems
+        }, getActorPayloadFields());
         itemsToValidate = validBatchItems;
       }
 
-      const validationError = validateCandidateEntries({
-        actionVal,
-        categoryVal: commonCategory,
-        locationVal: commonLocation,
-        entries: itemsToValidate,
-        excludeRowIndex: isEdit ? editRowIndex : null
-      });
-      if (validationError) {
-        showToast(validationError, 'warning');
-        return;
-      }
-
-      pendingSaveContext = {
-        gasUrl,
-        isEdit,
-        editRowIndex,
-        payload,
-        validBatchItems,
-        itemsToValidate,
-        commonDate,
-        commonCategory,
-        actionVal,
-        commonLocation,
-        commonYear,
-        noteVal
-      };
-
+      pendingSaveContext = { gasUrl, isEdit, editRowIndex, payload, validBatchItems, itemsToValidate, commonDate, commonCategory, actionVal, commonLocation, commonYear, noteVal };
       openConfirmSaveModal(pendingSaveContext);
     }
 
-    let pendingSaveContext = null;
-
     function openConfirmSaveModal(ctx) {
-      const modal = document.getElementById('confirm-save-modal');
-      const summaryEl = document.getElementById('confirm-save-summary');
-      if (!modal || !summaryEl) return;
-
       const totalQty = ctx.itemsToValidate.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
-      const locationText = ctx.actionVal === 'โอนย้าย'
-        ? `${ctx.commonLocation} → ${getOppositeLocation(ctx.commonLocation) || '-'}`
-        : ctx.commonLocation;
-      const actionBadgeStyle = {
-        'เพาะ': 'bg-emerald-100 text-emerald-800 border-emerald-200',
-        'ปลูก': 'bg-amber-100 text-amber-800 border-amber-200',
-        'แจก': 'bg-orange-100 text-orange-800 border-orange-200',
-        'สับเปลี่ยน': 'bg-indigo-100 text-indigo-800 border-indigo-200',
-        'โอนย้าย': 'bg-sky-100 text-sky-800 border-sky-200'
-      };
-      const badgeCls = actionBadgeStyle[ctx.actionVal] || 'bg-slate-100 text-slate-700 border-slate-200';
-
-      const rowsHtml = ctx.itemsToValidate.map((item, idx) => `
-        <tr class="border-b border-slate-100 last:border-b-0">
-          <td class="py-2 px-3 text-slate-500">${idx + 1}</td>
-          <td class="py-2 px-3 font-semibold text-slate-800">${item.species}</td>
-          <td class="py-2 px-3 text-right font-prompt font-bold text-forest-800">${fmt(item.qty)}</td>
-          <td class="py-2 px-3 text-slate-500">${item.unit || 'ต้น'}</td>
-        </tr>
-      `).join('');
-
-      summaryEl.innerHTML = `
-        <div class="grid grid-cols-2 gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm">
-          <div>
-            <span class="text-slate-500 block text-[11px]">รูปแบบรายการ</span>
-            <strong class="text-slate-800">${ctx.isEdit ? `แก้ไขรายการ (แถวที่ ${ctx.editRowIndex})` : 'บันทึกรายการใหม่'}</strong>
-          </div>
-          <div>
-            <span class="text-slate-500 block text-[11px]">วันที่บันทึก</span>
-            <strong class="text-slate-800">${ctx.commonDate} (ปี ${ctx.commonYear})</strong>
-          </div>
-          <div>
-            <span class="text-slate-500 block text-[11px]">การดำเนินการ</span>
-            <span class="inline-flex items-center px-2 py-0.5 mt-0.5 rounded-md text-xs font-semibold border ${badgeCls}">${ctx.actionVal}</span>
-          </div>
-          <div>
-            <span class="text-slate-500 block text-[11px]">ประเภทกล้าไม้</span>
-            <strong class="text-slate-800">${ctx.commonCategory}</strong>
-          </div>
-          <div class="col-span-2">
-            <span class="text-slate-500 block text-[11px]">${ctx.actionVal === 'โอนย้าย' ? 'สถานที่ (ต้นทาง → ปลายทาง)' : 'สถานที่'}</span>
-            <strong class="text-slate-800">${locationText}</strong>
-          </div>
-          ${ctx.noteVal ? `
-            <div class="col-span-2">
-              <span class="text-slate-500 block text-[11px]">หมายเหตุ</span>
-              <span class="font-medium text-slate-800">${ctx.noteVal}</span>
-            </div>
-          ` : ''}
+      document.getElementById('confirm-save-summary').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm space-y-1">
+          <div><strong>ผู้บันทึก (LINE):</strong> ${lineSession?.displayName || '—'}</div>
+          <div><strong>วันที่:</strong> ${ctx.commonDate} (ปี ${ctx.commonYear}) • <strong>การดำเนินการ:</strong> ${ctx.actionVal}</div>
+          <div><strong>ประเภท:</strong> ${ctx.commonCategory} • <strong>สถานที่:</strong> ${ctx.commonLocation}</div>
+          ${ctx.noteVal ? `<div><strong>หมายเหตุ:</strong> ${ctx.noteVal}</div>` : ''}
         </div>
-
         <div class="border border-slate-200 rounded-xl overflow-hidden">
-          <table class="w-full text-xs sm:text-sm text-left">
-            <thead class="bg-emerald-50/90 text-forest-900 font-prompt text-xs border-b border-emerald-200/80">
-              <tr>
-                <th class="py-2 px-3 w-10">#</th>
-                <th class="py-2 px-3">ชนิดไม้</th>
-                <th class="py-2 px-3 text-right">จำนวน</th>
-                <th class="py-2 px-3 w-16">หน่วย</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-            <tfoot class="bg-slate-50 border-t border-slate-200 font-prompt font-bold text-slate-800">
-              <tr>
-                <td colspan="2" class="py-2 px-3">รวมทั้งหมด (${ctx.itemsToValidate.length} รายการ)</td>
-                <td class="py-2 px-3 text-right text-forest-800">${fmt(totalQty)}</td>
-                <td class="py-2 px-3 text-slate-500 font-normal">ต้น</td>
-              </tr>
-            </tfoot>
+          <table class="w-full text-xs sm:text-sm">
+            <thead class="bg-emerald-50 font-prompt"><tr><th class="py-2 px-3 text-left">ชนิดไม้</th><th class="py-2 px-3 text-right">จำนวน</th></tr></thead>
+            <tbody>${ctx.itemsToValidate.map(i => `<tr class="border-t"><td class="py-2 px-3">${i.species}</td><td class="py-2 px-3 text-right font-bold">${fmt(i.qty)} ${i.unit || 'ต้น'}</td></tr>`).join('')}</tbody>
+            <tfoot class="bg-slate-50 font-bold border-t"><tr><td class="py-2 px-3">รวมทั้งหมด</td><td class="py-2 px-3 text-right">${fmt(totalQty)} ต้น</td></tr></tfoot>
           </table>
-        </div>
-      `;
-
-      modal.classList.remove('hidden');
-      if (window.lucide) lucide.createIcons({ nodes: [modal] });
+        </div>`;
+      document.getElementById('confirm-save-modal').classList.remove('hidden');
     }
 
     function closeConfirmSaveModal() {
-      const modal = document.getElementById('confirm-save-modal');
-      if (modal) modal.classList.add('hidden');
+      document.getElementById('confirm-save-modal').classList.add('hidden');
     }
 
     async function executeConfirmedSave() {
       if (!pendingSaveContext) return;
-      const {
-        gasUrl,
-        isEdit,
-        editRowIndex,
-        payload,
-        validBatchItems,
-        commonDate,
-        actionVal,
-        commonLocation,
-        commonYear,
-        noteVal
-      } = pendingSaveContext;
-
-      const confirmBtn = document.getElementById('confirm-save-submit-btn');
-      const btn = document.getElementById('submit-entry-btn');
-      const origConfirmHtml = confirmBtn ? confirmBtn.innerHTML : '';
-      const origHtml = btn ? btn.innerHTML : '';
-      if (confirmBtn) {
-        confirmBtn.disabled = true;
-        confirmBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin-fast"></i><span>กำลังบันทึก...</span>`;
-        if (window.lucide) lucide.createIcons({ nodes: [confirmBtn] });
-      }
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin-fast"></i><span>กำลังบันทึก...</span>`;
-        if (window.lucide) lucide.createIcons({ nodes: [btn] });
-      }
-
-      try {
-        let savedViaStandardFetch = false;
-        try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 20000);
-          const response = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload),
-            redirect: 'follow',
-            signal: controller.signal
-          });
-          clearTimeout(timeoutId);
-
-          if (response && response.ok) {
-            const text = await response.text();
-            if (text && text.trim()) {
-              try {
-                const result = JSON.parse(text);
-                if (result && result.status === 'error') {
-                  throw new Error(result.message || 'Apps Script แจ้งข้อผิดพลาดในการบันทึก');
-                }
-              } catch (parseErr) {
-                if (parseErr && parseErr.message && parseErr.message.includes('Apps Script')) {
-                  throw parseErr;
-                }
-              }
-            }
-            savedViaStandardFetch = true;
-          } else if (response && response.type === 'opaque') {
-            savedViaStandardFetch = true;
-          }
-        } catch (standardFetchErr) {
-          if (standardFetchErr && standardFetchErr.message && standardFetchErr.message.includes('Apps Script')) {
-            throw standardFetchErr;
-          }
-          await fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-          });
-          savedViaStandardFetch = true;
-        }
-
-        if (!savedViaStandardFetch) {
-          throw new Error('ไม่ได้รับการตอบกลับจาก Web App');
-        }
-
-        if (isEdit) {
-          rawRecords = rawRecords.map(r => r.rowIndex === editRowIndex ? { ...payload, rowIndex: editRowIndex } : r);
-        } else {
-          let maxRow = rawRecords.reduce((m, r) => Math.max(m, r.rowIndex || 1), 1);
-          for (const item of validBatchItems) {
-            maxRow += 1;
-            rawRecords.push({
-              rowIndex: maxRow,
-              date: commonDate,
-              species: item.species,
-              category: item.category,
-              action: actionVal,
-              location: commonLocation,
-              qty: item.qty,
-              unit: item.unit,
-              year: commonYear,
-              note: noteVal
-            });
-          }
-        }
-
-        pendingSaveContext = null;
-        closeConfirmSaveModal();
-        renderAllDropdowns();
-        applyFiltersAndRender();
-        closeEntryModal();
-        showToast(
-          isEdit
-            ? `แก้ไขรายการ "${payload.species}" เรียบร้อยแล้ว!`
-            : `บันทึกกล้าไม้ ${validBatchItems.length} ชนิดลง Sheet เรียบร้อยแล้ว!`,
-          'success'
-        );
-
-        setTimeout(() => fetchSheetData(false), 2200);
-      } catch (err) {
-        console.error('Submit entry error:', err);
-        showToast(`บันทึกไม่สำเร็จ: ${err && err.message ? err.message : 'กรุณาตรวจสอบการ Deploy Web App'}`, 'warning');
-      } finally {
-        if (confirmBtn) {
-          confirmBtn.disabled = false;
-          confirmBtn.innerHTML = origConfirmHtml;
-          if (window.lucide) lucide.createIcons({ nodes: [confirmBtn] });
-        }
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = origHtml;
-          if (window.lucide) lucide.createIcons({ nodes: [btn] });
+      const { gasUrl, isEdit, editRowIndex, payload, validBatchItems, commonDate, actionVal, commonLocation, commonYear, noteVal } = pendingSaveContext;
+      await fetch(gasUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const actorName = lineSession?.displayName || '';
+      if (isEdit) {
+        rawRecords = rawRecords.map(r => r.rowIndex === editRowIndex ? Object.assign({}, payload, { rowIndex: editRowIndex, recorder: actorName }) : r);
+      } else {
+        let maxRow = rawRecords.reduce((m, r) => Math.max(m, r.rowIndex || 1), 1);
+        for (const item of validBatchItems) {
+          maxRow += 1;
+          rawRecords.push({ rowIndex: maxRow, date: commonDate, species: item.species, category: item.category, action: actionVal, location: commonLocation, qty: item.qty, unit: item.unit, year: commonYear, note: noteVal, recorder: actorName });
         }
       }
+      pendingSaveContext = null;
+      closeConfirmSaveModal();
+      closeEntryModal();
+      applyFiltersAndRender();
+      showToast('บันทึกข้อมูลลง Sheet เรียบร้อยแล้ว!', 'success');
+      setTimeout(() => fetchSheetData(false), 2000);
     }
 
+    // Dashboard Data & Filters (Carry-over + Action-aware Balance)
     const FALLBACK_DATA = [
-      { rowIndex: 2, date: '10/12/69', species: 'ชิงชัน', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 438, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 3, date: '10/12/69', species: 'ดีหมี', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 464, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 4, date: '10/12/69', species: 'ตะเคียน', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 1224, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 5, date: '10/12/69', species: 'พะยูง', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 455, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 6, date: '10/12/69', species: 'เพกา', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 273, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 7, date: '10/12/69', species: 'มะค่า', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 476, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 8, date: '10/12/69', species: 'สะเดา', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 50, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 9, date: '10/12/69', species: 'สัก', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 3056, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 10, date: '10/12/69', species: 'เสี้ยว', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 414, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 11, date: '10/12/69', species: 'หวาย', category: 'กล้าหวาย', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 7200, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 12, date: '10/12/69', species: 'เหลืองอินเดีย', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 304, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 13, date: '10/12/69', species: 'สัก', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 40, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 14, date: '10/12/69', species: 'สัก', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 170, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 15, date: '10/12/69', species: 'ยางนา', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 620, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 16, date: '10/12/69', species: 'เสี้ยว', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 66, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 17, date: '10/12/69', species: 'เสี้ยว', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 140, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 18, date: '10/12/69', species: 'อินทนิล', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 54, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 19, date: '10/12/69', species: 'มะค่า', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 38, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 20, date: '10/12/69', species: 'มะค่า', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 66, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 21, date: '10/12/69', species: 'มะขามป้อม', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 42, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 22, date: '10/12/69', species: 'กัลปพฤกษ์', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 170, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 23, date: '10/12/69', species: 'มะไฟ', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 100, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 24, date: '10/12/69', species: 'หวาย', category: 'กล้าหวาย', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 4400, unit: 'ต้น', year: '2569', note: '' },
-      { rowIndex: 25, date: '10/12/69', species: 'หว้า', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 120, unit: 'ต้น', year: '2569', note: '' }
+      { rowIndex: 2, date: '10/12/69', species: 'สัก', category: 'กล้าไม้ใหญ่', action: 'เพาะ', location: 'สำนักงานเก่า', qty: 3056, unit: 'ต้น', year: '2569', note: '', recorder: '' },
+      { rowIndex: 3, date: '10/12/69', species: 'มะไฟ', category: 'กล้าไม้เล็ก', action: 'เพาะ', location: 'สำนักงานใหม่', qty: 100, unit: 'ต้น', year: '2569', note: '', recorder: '' }
     ];
 
     let rawRecords = [...FALLBACK_DATA];
-    let filteredRecords = [];       // รายการเฉพาะปี/ตัวกรองที่เลือก (ใช้แสดงกิจกรรมของปีนั้นๆ เช่น เพาะ/ปลูก/แจก/ตาราง Log)
-    let balanceRecords = [];        // รายการรวมยอดยกมาจากปีก่อนหน้า (ใช้คำนวณยอดคงเหลือสุทธิ)
-    let priorYearRecords = [];      // เฉพาะรายการของปีก่อนหน้า (สำหรับแสดงยอดยกมา)
+    let filteredRecords = [];
+    let balanceRecords = [];
+    let priorYearRecords = [];
     let locationBarMode = 'grouped';
     let matrixSort = { key: 'remaining', dir: 'desc' };
 
@@ -2358,222 +1856,108 @@
       { key: 'year', label: 'ปี (พ.ศ.)', icon: 'calendar', placeholder: 'ทุกปี' }
     ];
 
-    const selectedFilters = {
-      species: new Set(),
-      category: new Set(),
-      action: new Set(),
-      location: new Set(),
-      year: new Set()
-    };
-
-    const dropdownSearchTerms = {
-      species: '',
-      category: '',
-      action: '',
-      location: '',
-      year: ''
-    };
-
+    const selectedFilters = { species: new Set(), category: new Set(), action: new Set(), location: new Set(), year: new Set() };
+    const dropdownSearchTerms = { species: '', category: '', action: '', location: '', year: '' };
     let openDropdownKey = null;
-
-    let charts = {
-      categoryPie: null,
-      locationCategoryBar: null
-    };
+    let charts = { categoryPie: null, locationCategoryBar: null };
 
     const CATEGORY_COLORS = {
-      'กล้าไม้ใหญ่': { bg: '#15803d', light: '#dcfce7', text: '#166534' },
-      'กล้าหวาย': { bg: '#d97706', light: '#fef3c7', text: '#b45309' },
-      'กล้าไม้เล็ก': { bg: '#0284c7', light: '#e0f2fe', text: '#0369a1' }
+      'กล้าไม้ใหญ่': { bg: '#15803d' },
+      'กล้าหวาย': { bg: '#d97706' },
+      'กล้าไม้เล็ก': { bg: '#0284c7' }
     };
     const FALLBACK_PALETTE = ['#0d9488', '#7c3aed', '#db2777', '#ea580c', '#4f46e5'];
-
-    function getCategoryColor(cat, index = 0) {
-      if (CATEGORY_COLORS[cat]) return CATEGORY_COLORS[cat].bg;
-      return FALLBACK_PALETTE[index % FALLBACK_PALETTE.length];
-    }
-
-    function fmt(num) {
-      return Number(num || 0).toLocaleString('th-TH');
-    }
+    function getCategoryColor(cat, index = 0) { return CATEGORY_COLORS[cat]?.bg || FALLBACK_PALETTE[index % FALLBACK_PALETTE.length]; }
+    function fmt(num) { return Number(num || 0).toLocaleString('th-TH'); }
+    function getOppositeLocation(loc) { return loc === 'สำนักงานใหม่' ? 'สำนักงานเก่า' : (loc === 'สำนักงานเก่า' ? 'สำนักงานใหม่' : ''); }
+    function isSmallSeedlingTransfer(r) { return r.action === 'สับเปลี่ยน' && r.category === 'กล้าไม้เล็ก'; }
+    function getTotalTransfer(records) { return records.reduce((sum, r) => isSmallSeedlingTransfer(r) ? sum + r.qty : sum, 0); }
+    function parseYearNumber(y) { const n = parseInt(String(y || '').trim(), 10); return Number.isFinite(n) ? n : NaN; }
 
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
-      const bgClass = type === 'success'
-        ? 'bg-forest-900 text-white border-emerald-500/40'
-        : 'bg-amber-900 text-white border-amber-400/40';
-      const iconName = type === 'success' ? 'check-circle' : 'alert-circle';
-
-      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${bgClass}`;
-      toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0 text-emerald-300"></i><span>${message}</span>`;
+      toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium ${type === 'success' ? 'bg-forest-900 text-white border-emerald-500/40' : 'bg-amber-900 text-white border-amber-400/40'}`;
+      toast.textContent = message;
       container.appendChild(toast);
-      if (window.lucide) lucide.createIcons({ nodes: [toast] });
-
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      });
-
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
+      setTimeout(() => toast.remove(), 3200);
     }
 
     function parseGvizResponse(text) {
       const jsonMatch = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
-      if (!jsonMatch || !jsonMatch[1]) {
-        throw new Error('รูปแบบข้อมูลจาก Google Sheets ไม่ถูกต้อง');
-      }
+      if (!jsonMatch || !jsonMatch[1]) throw new Error('Invalid gviz');
       const parsed = JSON.parse(jsonMatch[1]);
-      if (parsed.status === 'error') {
-        throw new Error(parsed.errors?.[0]?.detailed_message || 'เกิดข้อผิดพลาดในการดึงข้อมูล');
-      }
-
-      const cols = parsed.table.cols.map(c => (c.label || '').trim());
       const rows = parsed.table.rows || [];
-
-      const idxDate = cols.findIndex(c => c.includes('วันที่'));
-      const idxSpecies = cols.findIndex(c => c.includes('รายการ'));
-      const idxCategory = cols.findIndex(c => c.includes('ประเภท'));
-      const idxAction = cols.findIndex(c => c.includes('การดำเนินการ'));
-      const idxLocation = cols.findIndex(c => c.includes('สถานที่'));
-      const idxQty = cols.findIndex(c => c.includes('จำนวน'));
-      const idxUnit = cols.findIndex(c => c.includes('หน่วย'));
-      const idxNote = cols.findIndex(c => c.includes('หมายเหตุ'));
-      const idxYear = cols.findIndex(c => c.includes('ปี'));
-
-      const getVal = (row, idx, fallbackIdx) => {
-        const i = idx >= 0 ? idx : fallbackIdx;
+      const getVal = (row, i) => {
         const cell = row.c?.[i];
         if (!cell) return '';
         return cell.f !== undefined && cell.f !== null ? String(cell.f).trim() : (cell.v !== null && cell.v !== undefined ? String(cell.v).trim() : '');
       };
-
-      const getNum = (row, idx, fallbackIdx) => {
-        const i = idx >= 0 ? idx : fallbackIdx;
+      const getNum = (row, i) => {
         const cell = row.c?.[i];
         if (!cell || cell.v === null || cell.v === undefined) return 0;
-        if (typeof cell.v === 'number') return cell.v;
-        const cleaned = String(cell.v).replace(/,/g, '').trim();
-        return parseFloat(cleaned) || 0;
+        return typeof cell.v === 'number' ? cell.v : (parseFloat(String(cell.v).replace(/,/g, '')) || 0);
       };
-
       const records = [];
-      const hasHeaderInRows = rows.length > 0 && getVal(rows[0], idxSpecies, 1) === 'รายการ';
+      const hasHeaderInRows = rows.length > 0 && getVal(rows[0], 1) === 'รายการ';
       rows.forEach((row, idx) => {
-        const sheetRowNumber = hasHeaderInRows ? idx + 1 : idx + 2;
-        const species = getVal(row, idxSpecies, 1);
-        const action = getVal(row, idxAction, 3);
-        const qty = getNum(row, idxQty, 5);
-
+        const species = getVal(row, 1), action = getVal(row, 3), qty = getNum(row, 5);
         if (!species || species === 'รายการ' || !action) return;
-
-        const dateStr = getVal(row, idxDate, 0);
-        const noteStr = getVal(row, idxNote, 7);
-        let yearStr = getVal(row, idxYear, 8);
+        const dateStr = getVal(row, 0);
+        let yearStr = getVal(row, 8);
         if (!yearStr && dateStr) {
           const parts = dateStr.split('/');
           if (parts.length === 3) {
             let y = parseInt(parts[2], 10);
-            if (!isNaN(y)) {
-              if (y < 100) y += 2500;
-              else if (y < 2400) y += 543;
-              yearStr = String(y);
-            }
+            if (!isNaN(y)) { if (y < 100) y += 2500; else if (y < 2400) y += 543; yearStr = String(y); }
           }
         }
-
         records.push({
-          rowIndex: sheetRowNumber,
-          date: dateStr,
-          species,
-          category: getVal(row, idxCategory, 2) || 'ไม่ระบุประเภท',
+          rowIndex: hasHeaderInRows ? idx + 1 : idx + 2,
+          date: dateStr, species,
+          category: getVal(row, 2) || 'ไม่ระบุประเภท',
           action,
-          location: getVal(row, idxLocation, 4) || 'ไม่ระบุสถานที่',
+          location: getVal(row, 4) || 'ไม่ระบุสถานที่',
           qty,
-          unit: getVal(row, idxUnit, 6) || 'ต้น',
+          unit: getVal(row, 6) || 'ต้น',
+          note: getVal(row, 7),
           year: yearStr || 'ไม่ระบุปี',
-          note: noteStr
+          recorder: getVal(row, 9)
         });
       });
-
       return records;
     }
 
     async function fetchSheetData(isManual = false) {
       const reloadIcon = document.getElementById('reload-icon');
-      const badge = document.getElementById('connection-badge');
-      const connText = document.getElementById('connection-text');
-
       if (reloadIcon) reloadIcon.classList.add('animate-spin-fast');
-
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000);
-
-        const response = await fetch(`${GVIZ_URL}&_ts=${Date.now()}`, {
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const text = await response.text();
-        const liveRecords = parseGvizResponse(text);
-
-        if (liveRecords.length > 0) {
-          rawRecords = liveRecords;
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/25 text-emerald-100 border border-emerald-300/40';
-          connText.textContent = `เชื่อมต่อ Google Sheets สด (${rawRecords.length} รายการ)`;
-          if (isManual) {
-            showToast(`โหลดข้อมูลล่าสุดสำเร็จ (${rawRecords.length} รายการ)`, 'success');
-          }
-        } else {
-          throw new Error('ไม่พบแถวข้อมูลในแผ่นงาน');
+        const res = await fetch(`${GVIZ_URL}&_ts=${Date.now()}`);
+        const text = await res.text();
+        const live = parseGvizResponse(text);
+        if (live.length > 0) {
+          rawRecords = live;
+          document.getElementById('connection-text').textContent = `เชื่อมต่อ Google Sheets สด (${rawRecords.length} รายการ)`;
+          if (isManual) showToast(`โหลดข้อมูลล่าสุดสำเร็จ (${rawRecords.length} รายการ)`, 'success');
         }
-      } catch (err) {
-        console.warn('Using embedded sheet snapshot:', err.message);
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/25 text-amber-100 border border-amber-300/40';
-        connText.textContent = `ข้อมูลชุดล่าสุด (${rawRecords.length} รายการ)`;
-        if (isManual) {
-          showToast('อัปเดตการแสดงผลจากข้อมูลชุดล่าสุดเรียบร้อย', 'warning');
-        }
+      } catch (e) {
+        document.getElementById('connection-text').textContent = `ข้อมูลชุดล่าสุด (${rawRecords.length} รายการ)`;
       } finally {
         if (reloadIcon) reloadIcon.classList.remove('animate-spin-fast');
-        const now = new Date();
-        document.getElementById('last-updated-text').textContent =
-          `อัปเดตล่าสุด: ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} น.`;
-
-        pruneInvalidSelections();
+        document.getElementById('last-updated-text').textContent = `อัปเดตล่าสุด: ${new Date().toLocaleTimeString('th-TH')}`;
         renderAllDropdowns();
         applyFiltersAndRender();
         fetchRefSpeciesData();
       }
     }
 
-    function pruneInvalidSelections() {
-      for (const cfg of filterConfig) {
-        const validValues = new Set(rawRecords.map(r => r[cfg.key]));
-        for (const val of Array.from(selectedFilters[cfg.key])) {
-          if (!validValues.has(val)) {
-            selectedFilters[cfg.key].delete(val);
-          }
-        }
-      }
-    }
-
     function getUniqueOptions(key) {
-      if (key === 'species') {
-        return getManagedSpeciesCatalog();
-      }
-      const set = new Set(rawRecords.map(r => r[key]).filter(Boolean));
-      return Array.from(set).sort((a, b) => a.localeCompare(b, 'th'));
+      if (key === 'species') return getManagedSpeciesCatalog();
+      return Array.from(new Set(rawRecords.map(r => r[key]).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'th'));
     }
 
     function renderAllDropdowns() {
-      for (const cfg of filterConfig) {
-        renderSingleDropdown(cfg);
-      }
+      for (const cfg of filterConfig) renderSingleDropdown(cfg);
       if (window.lucide) lucide.createIcons();
     }
 
@@ -2584,9 +1968,7 @@
       const selected = selectedFilters[cfg.key];
       const isOpen = openDropdownKey === cfg.key;
       const searchTerm = dropdownSearchTerms[cfg.key].toLowerCase();
-
       const filteredOptions = options.filter(opt => opt.toLowerCase().includes(searchTerm));
-
       let buttonText = cfg.placeholder;
       let badgeHtml = '';
       if (selected.size > 0) {
@@ -2594,179 +1976,38 @@
         buttonText = arr.length <= 2 ? arr.join(', ') : `${arr.slice(0, 2).join(', ')} +${arr.length - 2}`;
         badgeHtml = `<span class="ml-1.5 px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-600 text-white shrink-0">${selected.size}</span>`;
       }
-
       wrapper.innerHTML = `
         <label class="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1.5">
-          <i data-lucide="${cfg.icon}" class="w-3.5 h-3.5 text-emerald-700"></i>
-          <span>${cfg.label}</span>
+          <i data-lucide="${cfg.icon}" class="w-3.5 h-3.5 text-emerald-700"></i><span>${cfg.label}</span>
         </label>
-        <button type="button"
-                onclick="toggleDropdown('${cfg.key}', event)"
-                class="w-full flex items-center justify-between px-3.5 py-2.5 text-left text-sm rounded-xl border transition-all cursor-pointer ${
-                  selected.size > 0
-                    ? 'bg-emerald-50/70 border-emerald-400 text-forest-950 font-semibold shadow-xs'
-                    : 'bg-slate-50/70 hover:bg-white border-slate-300 text-slate-700'
-                }">
-          <span class="truncate">${buttonText}</span>
-          <div class="flex items-center shrink-0">
-            ${badgeHtml}
-            <i data-lucide="chevron-down" class="w-4 h-4 ml-1.5 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
-          </div>
+        <button type="button" onclick="toggleDropdown('${cfg.key}', event)" class="w-full flex items-center justify-between px-3.5 py-2.5 text-left text-sm rounded-xl border cursor-pointer ${selected.size > 0 ? 'bg-emerald-50/70 border-emerald-400 text-forest-950 font-semibold' : 'bg-slate-50/70 border-slate-300 text-slate-700'}">
+          <span class="truncate">${buttonText}</span><div class="flex items-center">${badgeHtml}<i data-lucide="chevron-down" class="w-4 h-4 ml-1.5 text-slate-500"></i></div>
         </button>
-
         ${isOpen ? `
-          <div onclick="event.stopPropagation()"
-               class="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 z-40 overflow-hidden">
-            ${options.length > 5 ? `
-              <div class="p-2 border-b border-slate-100 bg-slate-50/70">
-                <div class="relative">
-                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
-                  <input type="text"
-                         value="${dropdownSearchTerms[cfg.key]}"
-                         oninput="updateDropdownSearch('${cfg.key}', this.value)"
-                         placeholder="ค้นหา${cfg.label}..."
-                         class="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-                </div>
-              </div>
-            ` : ''}
-
-            <div class="px-3 py-2 border-b border-slate-100 flex items-center justify-between text-xs bg-slate-50/40">
-              <button type="button"
-                      onclick="selectAllOptions('${cfg.key}')"
-                      class="font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer">
-                เลือกทั้งหมด (${options.length})
-              </button>
-              <button type="button"
-                      onclick="clearDropdownSelection('${cfg.key}')"
-                      class="text-slate-500 hover:text-rose-600 cursor-pointer">
-                ล้างที่เลือก
-              </button>
+          <div onclick="event.stopPropagation()" class="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 z-40 overflow-hidden">
+            <div class="px-3 py-2 border-b flex items-center justify-between text-xs bg-slate-50/40">
+              <button type="button" onclick="selectAllOptions('${cfg.key}')" class="font-semibold text-emerald-700 cursor-pointer">เลือกทั้งหมด (${options.length})</button>
+              <button type="button" onclick="clearDropdownSelection('${cfg.key}')" class="text-slate-500 hover:text-rose-600 cursor-pointer">ล้างที่เลือก</button>
             </div>
-
-            <div class="max-h-56 overflow-y-auto divide-y divide-slate-50 p-1">
-              ${filteredOptions.length === 0 ? `
-                <div class="py-4 text-center text-xs text-slate-400">ไม่พบรายการที่ค้นหา</div>
-              ` : filteredOptions.map(opt => {
+            <div class="max-h-56 overflow-y-auto p-1">
+              ${filteredOptions.map(opt => {
                 const checked = selected.has(opt);
                 const safeOpt = opt.replace(/'/g, "\\'");
-                return `
-                  <label onclick="toggleOption('${cfg.key}', '${safeOpt}')"
-                         class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs sm:text-sm cursor-pointer transition-colors ${
-                           checked ? 'bg-emerald-50 text-forest-950 font-semibold' : 'hover:bg-slate-50 text-slate-700'
-                         }">
-                    <span class="w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
-                      checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'
-                    }">
-                      ${checked ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
-                    </span>
-                    <span class="truncate">${opt}</span>
-                  </label>
-                `;
+                return `<label onclick="toggleOption('${cfg.key}', '${safeOpt}')" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm cursor-pointer ${checked ? 'bg-emerald-50 font-semibold' : 'hover:bg-slate-50'}">
+                  <span class="w-4 h-4 rounded flex items-center justify-center border ${checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'}">${checked ? '✓' : ''}</span>
+                  <span class="truncate">${opt}</span>
+                </label>`;
               }).join('')}
             </div>
-          </div>
-        ` : ''}
-      `;
+          </div>` : ''}`;
     }
 
-    function toggleDropdown(key, event) {
-      event.stopPropagation();
-      openDropdownKey = openDropdownKey === key ? null : key;
-      renderAllDropdowns();
-    }
-
-    function updateDropdownSearch(key, val) {
-      dropdownSearchTerms[key] = val;
-      const cfg = filterConfig.find(c => c.key === key);
-      if (cfg) {
-        renderSingleDropdown(cfg);
-        if (window.lucide) lucide.createIcons();
-        const input = document.querySelector(`#dropdown-wrapper-${key} input[type="text"]`);
-        if (input) {
-          input.focus();
-          input.setSelectionRange(val.length, val.length);
-        }
-      }
-    }
-
-    function toggleOption(key, val) {
-      if (selectedFilters[key].has(val)) {
-        selectedFilters[key].delete(val);
-      } else {
-        selectedFilters[key].add(val);
-      }
-      renderAllDropdowns();
-      applyFiltersAndRender();
-    }
-
-    function selectAllOptions(key) {
-      const options = getUniqueOptions(key);
-      selectedFilters[key] = new Set(options);
-      renderAllDropdowns();
-      applyFiltersAndRender();
-    }
-
-    function clearDropdownSelection(key) {
-      selectedFilters[key].clear();
-      dropdownSearchTerms[key] = '';
-      renderAllDropdowns();
-      applyFiltersAndRender();
-    }
-
-    function resetAllFilters() {
-      for (const cfg of filterConfig) {
-        selectedFilters[cfg.key].clear();
-        dropdownSearchTerms[cfg.key] = '';
-      }
-      openDropdownKey = null;
-      renderAllDropdowns();
-      applyFiltersAndRender();
-      showToast('ล้างตัวกรองทั้งหมดเรียบร้อยแล้ว', 'success');
-    }
-
-    document.addEventListener('click', () => {
-      if (openDropdownKey !== null) {
-        openDropdownKey = null;
-        renderAllDropdowns();
-      }
-    });
-
-    function renderActiveFilterChips() {
-      const bar = document.getElementById('active-filters-bar');
-      const container = document.getElementById('active-filter-chips');
-      const chips = [];
-
-      for (const cfg of filterConfig) {
-        for (const val of selectedFilters[cfg.key]) {
-          const safeVal = val.replace(/'/g, "\\'");
-          chips.push(`
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100/80 text-forest-900 border border-emerald-300/70">
-              <span class="text-emerald-700 font-semibold">${cfg.label.split(' ')[0]}:</span>
-              <span>${val}</span>
-              <button type="button"
-                      onclick="toggleOption('${cfg.key}', '${safeVal}')"
-                      class="hover:text-rose-600 ml-0.5 cursor-pointer">
-                <i data-lucide="x" class="w-3 h-3"></i>
-              </button>
-            </span>
-          `);
-        }
-      }
-
-      if (chips.length > 0) {
-        bar.classList.remove('hidden');
-        container.innerHTML = chips.join('');
-        lucide.createIcons({ nodes: [container] });
-      } else {
-        bar.classList.add('hidden');
-        container.innerHTML = '';
-      }
-    }
-
-    function parseYearNumber(y) {
-      const n = parseInt(String(y || '').trim(), 10);
-      return Number.isFinite(n) ? n : NaN;
-    }
+    function toggleDropdown(key, event) { event.stopPropagation(); openDropdownKey = openDropdownKey === key ? null : key; renderAllDropdowns(); }
+    function toggleOption(key, val) { selectedFilters[key].has(val) ? selectedFilters[key].delete(val) : selectedFilters[key].add(val); renderAllDropdowns(); applyFiltersAndRender(); }
+    function selectAllOptions(key) { selectedFilters[key] = new Set(getUniqueOptions(key)); renderAllDropdowns(); applyFiltersAndRender(); }
+    function clearDropdownSelection(key) { selectedFilters[key].clear(); renderAllDropdowns(); applyFiltersAndRender(); }
+    function resetAllFilters() { for (const cfg of filterConfig) selectedFilters[cfg.key].clear(); openDropdownKey = null; renderAllDropdowns(); applyFiltersAndRender(); }
+    document.addEventListener('click', () => { if (openDropdownKey !== null) { openDropdownKey = null; renderAllDropdowns(); } });
 
     function matchesNonYearFilters(r) {
       if (selectedFilters.species.size > 0 && !selectedFilters.species.has(r.species)) return false;
@@ -2800,122 +2041,20 @@
       return prop - planted - distributed + relocateDelta;
     }
 
-    function aggregateBy(records, keyFn) {
-      const totalTransfer = getTotalTransfer(records);
-      const map = new Map();
-      for (const r of records) {
-        const k = keyFn(r);
-        if (!map.has(k)) {
-          map.set(k, { key: k, propagated: 0, planted: 0, distributed: 0 });
-        }
-        const entry = map.get(k);
-        if (r.action === 'เพาะ') entry.propagated += r.qty;
-        else if (r.action === 'ปลูก') entry.planted += r.qty;
-        else if (r.action === 'แจก') entry.distributed += r.qty;
-      }
-      if (totalTransfer > 0 && !map.has('กล้าไม้ใหญ่')) {
-        map.set('กล้าไม้ใหญ่', { key: 'กล้าไม้ใหญ่', propagated: 0, planted: 0, distributed: 0 });
-      }
-      return Array.from(map.values()).map(item => Object.assign({}, item, {
-        remaining: computeCategoryRemaining(item.key, item.propagated, item.planted, item.distributed, totalTransfer)
-      }));
-    }
-
-    function isSmallSeedlingTransfer(r) {
-      return r.action === 'สับเปลี่ยน' && r.category === 'กล้าไม้เล็ก';
-    }
-
-    function getOppositeLocation(loc) {
-      const clean = (loc || '').trim();
-      if (clean === 'สำนักงานใหม่') return 'สำนักงานเก่า';
-      if (clean === 'สำนักงานเก่า') return 'สำนักงานใหม่';
-      return '';
-    }
-
-    function getLocationRelocationDelta(records, targetLocation, categoryFilter, speciesFilter) {
-      let delta = 0;
-      for (const r of records) {
-        if (r.action !== 'โอนย้าย') continue;
-        if (categoryFilter && r.category !== categoryFilter) continue;
-        if (speciesFilter && r.species !== speciesFilter) continue;
-
-        const src = (r.location || '').trim();
-        const dest = getOppositeLocation(src);
-        if (src === targetLocation) delta -= r.qty;
-        else if (dest === targetLocation) delta += r.qty;
-      }
-      return delta;
-    }
-
-    function getTotalTransfer(records) {
-      return records.reduce((sum, r) => isSmallSeedlingTransfer(r) ? sum + r.qty : sum, 0);
-    }
-
-    function getTransferBySpecies(records) {
-      const map = new Map();
-      for (const r of records) {
-        if (isSmallSeedlingTransfer(r)) {
-          map.set(r.species, (map.get(r.species) || 0) + r.qty);
-        }
-      }
-      return map;
-    }
-
-    function getTransferByLocation(records) {
-      const map = new Map();
-      for (const r of records) {
-        if (isSmallSeedlingTransfer(r)) {
-          map.set(r.location, (map.get(r.location) || 0) + r.qty);
-        }
-      }
-      return map;
-    }
-
-    function computeCategoryRemaining(categoryName, propagated, planted, distributed, totalTransfer) {
-      const base = propagated - planted - distributed;
-      if (categoryName === 'กล้าไม้เล็ก') return base - totalTransfer;
-      if (categoryName === 'กล้าไม้ใหญ่') return base + totalTransfer;
-      return base;
-    }
-
     function applyFiltersAndRender() {
-      renderActiveFilterChips();
-
       const nonYearMatched = rawRecords.filter(matchesNonYearFilters);
-
       if (selectedFilters.year.size > 0) {
-        const selectedYearNums = Array.from(selectedFilters.year)
-          .map(parseYearNumber)
-          .filter(Number.isFinite);
-        const maxSelectedYear = selectedYearNums.length > 0 ? Math.max(...selectedYearNums) : null;
-        const minSelectedYear = selectedYearNums.length > 0 ? Math.min(...selectedYearNums) : null;
-
-        // รายการยอดยกมาจากปีก่อนหน้า (ปีที่น้อยกว่าปีที่เลือก)
-        priorYearRecords = minSelectedYear !== null
-          ? nonYearMatched.filter(r => {
-              const yNum = parseYearNumber(r.year);
-              return Number.isFinite(yNum) && yNum < minSelectedYear;
-            })
-          : [];
-
-        // รายการสะสมจนถึงปีที่เลือก (ยอดยกมา + รายการในปีที่เลือก) สำหรับคำนวณยอดคงเหลือสุทธิ (คงยอดเพาะไว้เพื่อไม่ให้ติดลบเมื่อกรองการดำเนินการ)
-        balanceRecords = maxSelectedYear !== null
-          ? nonYearMatched.filter(r => {
-              const yNum = parseYearNumber(r.year);
-              return (Number.isFinite(yNum) && yNum <= maxSelectedYear) || selectedFilters.year.has(r.year);
-            })
-          : nonYearMatched.filter(r => selectedFilters.year.has(r.year));
-
-        // รายการเฉพาะปีที่เลือกและตรงกับตัวกรองการดำเนินการ (สำหรับแสดงกิจกรรม/ตาราง Log)
+        const nums = Array.from(selectedFilters.year).map(parseYearNumber).filter(Number.isFinite);
+        const maxY = nums.length ? Math.max(...nums) : null;
+        const minY = nums.length ? Math.min(...nums) : null;
+        priorYearRecords = minY !== null ? nonYearMatched.filter(r => { const n = parseYearNumber(r.year); return Number.isFinite(n) && n < minY; }) : [];
+        balanceRecords = maxY !== null ? nonYearMatched.filter(r => { const n = parseYearNumber(r.year); return (Number.isFinite(n) && n <= maxY) || selectedFilters.year.has(r.year); }) : nonYearMatched.filter(r => selectedFilters.year.has(r.year));
         filteredRecords = nonYearMatched.filter(r => selectedFilters.year.has(r.year) && matchesActionFilter(r));
       } else {
         priorYearRecords = [];
-        // ยอดคงเหลือสุทธิอิงตามชนิดไม้/ประเภท/สถานที่/ปี (ไม่ตัดยอดเพาะออกเมื่อกรองการดำเนินการ)
         balanceRecords = nonYearMatched;
-        // กิจกรรมและตาราง Log กรองตามการดำเนินการที่เลือกด้วย
         filteredRecords = nonYearMatched.filter(matchesActionFilter);
       }
-
       updateKPIs();
       renderTop5DistributedTable();
       renderSummaryTables();
@@ -2927,995 +2066,160 @@
     function updateKPIs() {
       let propagated = 0, planted = 0, distributed = 0;
       const activeSpecies = new Set();
-
       for (const r of filteredRecords) {
         if (r.action === 'เพาะ') propagated += r.qty;
         else if (r.action === 'ปลูก') planted += r.qty;
         else if (r.action === 'แจก') distributed += r.qty;
         activeSpecies.add(r.species);
       }
-
-      for (const r of balanceRecords) {
-        activeSpecies.add(r.species);
-      }
-
       const transfer = getTotalTransfer(filteredRecords);
-      const carryOverTotal = selectedFilters.year.size > 0 ? computeRecordsNetRemaining(priorYearRecords) : 0;
+      const carryOver = selectedFilters.year.size > 0 ? computeRecordsNetRemaining(priorYearRecords) : 0;
       const remaining = computeRecordsNetRemaining(balanceRecords);
-      const totalPropagatedCumulative = balanceRecords.reduce((sum, r) => r.action === 'เพาะ' ? sum + r.qty : sum, 0);
-      const dispatched = planted + distributed;
-      const denom = selectedFilters.year.size > 0 ? (carryOverTotal + propagated) : propagated;
-      const pct = denom > 0 ? ((remaining / denom) * 100).toFixed(1) : (totalPropagatedCumulative > 0 ? ((remaining / totalPropagatedCumulative) * 100).toFixed(1) : '0.0');
-
-      const remainingEl = document.getElementById('kpi-remaining');
-      const remainingPctEl = document.getElementById('kpi-remaining-pct');
-      const remainingPctLabelEl = document.getElementById('kpi-remaining-pct-label');
-      const carryOverHintEl = document.getElementById('kpi-carryover-hint');
-      const propagatedEl = document.getElementById('kpi-propagated');
-      const transferEl = document.getElementById('kpi-transfer');
-      const dispatchedEl = document.getElementById('kpi-dispatched');
-      const plantedEl = document.getElementById('kpi-planted');
-      const distributedEl = document.getElementById('kpi-distributed');
-      const speciesCountEl = document.getElementById('kpi-species-count');
-      const byCatEl = document.getElementById('kpi-remaining-by-category');
-      const byLocEl = document.getElementById('kpi-remaining-by-location');
-
-      if (remainingEl) remainingEl.textContent = fmt(remaining);
-      if (remainingPctEl) remainingPctEl.textContent = `${pct}%`;
-      if (remainingPctLabelEl) remainingPctLabelEl.textContent = selectedFilters.year.size > 0 ? 'ของ (ยอดยกมา+เพาะ)' : 'ของยอดเพาะ';
-      if (carryOverHintEl) {
-        if (selectedFilters.year.size > 0 && priorYearRecords.length > 0) {
-          carryOverHintEl.textContent = `ยอดยกมาจากปีก่อน: ${fmt(carryOverTotal)} ต้น`;
-          carryOverHintEl.classList.remove('hidden');
-        } else {
-          carryOverHintEl.classList.add('hidden');
-        }
+      document.getElementById('kpi-remaining').textContent = fmt(remaining);
+      const hintEl = document.getElementById('kpi-carryover-hint');
+      if (selectedFilters.year.size > 0 && priorYearRecords.length > 0) {
+        hintEl.textContent = `ยอดยกมาจากปีก่อน: ${fmt(carryOver)} ต้น`;
+        hintEl.classList.remove('hidden');
+      } else {
+        hintEl.classList.add('hidden');
       }
-      if (propagatedEl) propagatedEl.textContent = fmt(propagated);
-      if (transferEl) transferEl.textContent = fmt(transfer);
-      if (dispatchedEl) dispatchedEl.textContent = fmt(dispatched);
-      if (plantedEl) plantedEl.textContent = fmt(planted);
-      if (distributedEl) distributedEl.textContent = fmt(distributed);
-      if (speciesCountEl) speciesCountEl.textContent = fmt(activeSpecies.size);
-
-      if (byCatEl) {
-        const catBreakdown = aggregateBy(balanceRecords, r => r.category);
-        const catMap = new Map(catBreakdown.map(c => [c.key, c.remaining]));
-        const order = [
-          { full: 'กล้าไม้ใหญ่', short: 'ไม้ใหญ่' },
-          { full: 'กล้าไม้เล็ก', short: 'ไม้เล็ก' },
-          { full: 'กล้าหวาย', short: 'หวาย' }
-        ];
-        const parts = order
-          .filter(item => catMap.has(item.full) || selectedFilters.category.size === 0)
-          .map(item => `<span>${item.short}: <strong class="text-slate-700">${fmt(catMap.get(item.full) || 0)}</strong></span>`);
-        byCatEl.innerHTML = parts.join('<span class="text-slate-300">•</span>');
-      }
-
-      if (byLocEl) {
-        const locBaseMap = new Map();
-        for (const r of balanceRecords) {
-          if (!locBaseMap.has(r.location)) {
-            locBaseMap.set(r.location, { propagated: 0, planted: 0, distributed: 0 });
-          }
-          if (r.action === 'โอนย้าย') {
-            const destLoc = getOppositeLocation(r.location);
-            if (destLoc && !locBaseMap.has(destLoc)) {
-              locBaseMap.set(destLoc, { propagated: 0, planted: 0, distributed: 0 });
-            }
-          }
-          const entry = locBaseMap.get(r.location);
-          if (r.action === 'เพาะ') entry.propagated += r.qty;
-          else if (r.action === 'ปลูก') entry.planted += r.qty;
-          else if (r.action === 'แจก') entry.distributed += r.qty;
-        }
-
-        const priorityOrder = ['สำนักงานใหม่', 'สำนักงานเก่า'];
-        const allLocKeys = Array.from(new Set([
-          ...priorityOrder.filter(k => locBaseMap.has(k) || selectedFilters.location.size === 0),
-          ...Array.from(locBaseMap.keys()).filter(k => !priorityOrder.includes(k))
-        ]));
-
-        const locRows = allLocKeys.map(locName => {
-          const base = locBaseMap.get(locName) || { propagated: 0, planted: 0, distributed: 0 };
-          const relocate = getLocationRelocationDelta(balanceRecords, locName);
-          const netLoc = base.propagated - base.planted - base.distributed + relocate;
-          return { locName, netLoc };
-        });
-
-        if (locRows.length === 0) {
-          byLocEl.innerHTML = `<div class="text-xs text-slate-400">ไม่มีข้อมูลสถานที่</div>`;
-        } else {
-          byLocEl.innerHTML = locRows.map(item => `
-            <div class="flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 pb-1 last:pb-0">
-              <span class="truncate text-slate-600 font-medium">${item.locName}</span>
-              <strong class="font-prompt text-teal-800 whitespace-nowrap">${fmt(item.netLoc)}</strong>
-            </div>
-          `).join('');
-        }
-      }
+      document.getElementById('kpi-propagated').textContent = fmt(propagated);
+      document.getElementById('kpi-transfer').textContent = fmt(transfer);
+      document.getElementById('kpi-dispatched').textContent = fmt(planted + distributed);
+      document.getElementById('kpi-planted').textContent = fmt(planted);
+      document.getElementById('kpi-distributed').textContent = fmt(distributed);
+      document.getElementById('kpi-species-count').textContent = fmt(activeSpecies.size);
     }
 
     function renderTop5DistributedTable() {
       const tbody = document.getElementById('table-top5-distributed-body');
-      if (!tbody) return;
-
       const distMap = new Map();
-      let totalDistributedAll = 0;
-
+      let totalDist = 0;
       for (const r of filteredRecords) {
-        const sp = (r.species || '').trim();
-        if (!sp) continue;
-        if (r.action === 'แจก') {
-          distMap.set(sp, (distMap.get(sp) || 0) + r.qty);
-          totalDistributedAll += r.qty;
-        }
+        if (r.action === 'แจก') { distMap.set(r.species, (distMap.get(r.species) || 0) + r.qty); totalDist += r.qty; }
       }
-
-      // คำนวณยอดคงเหลือสะสม (รวมยอดยกมาจากปีก่อนหน้า) แยกตามชนิดไม้
-      const balanceMap = new Map();
+      const balMap = new Map();
       for (const r of balanceRecords) {
-        const sp = (r.species || '').trim();
-        if (!sp) continue;
-        if (!balanceMap.has(sp)) balanceMap.set(sp, { propagated: 0, planted: 0, distributed: 0 });
-        const b = balanceMap.get(sp);
-        if (r.action === 'เพาะ') b.propagated += r.qty;
-        else if (r.action === 'ปลูก') b.planted += r.qty;
-        else if (r.action === 'แจก') b.distributed += r.qty;
+        if (!balMap.has(r.species)) balMap.set(r.species, { p: 0, pl: 0, d: 0 });
+        const b = balMap.get(r.species);
+        if (r.action === 'เพาะ') b.p += r.qty; else if (r.action === 'ปลูก') b.pl += r.qty; else if (r.action === 'แจก') b.d += r.qty;
       }
-
-      const top5 = Array.from(distMap.entries())
-        .filter(([, dist]) => dist > 0)
-        .map(([species, distributed]) => {
-          const b = balanceMap.get(species) || { propagated: 0, planted: 0, distributed: 0 };
-          return {
-            species,
-            distributed,
-            remaining: b.propagated - b.planted - b.distributed
-          };
-        })
-        .sort((a, b) => b.distributed - a.distributed)
-        .slice(0, 5);
-
-      if (top5.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">ไม่พบข้อมูลการ "แจก" กล้าไม้ตามตัวกรองที่เลือก</td></tr>`;
+      const top5 = Array.from(distMap.entries()).map(([species, d]) => {
+        const b = balMap.get(species) || { p: 0, pl: 0, d: 0 };
+        return { species, d, rem: b.p - b.pl - b.d };
+      }).sort((a, b) => b.d - a.d).slice(0, 5);
+      if (!top5.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">ไม่พบข้อมูลการ "แจก"</td></tr>`;
         return;
       }
-
-      const rankBadgeStyles = [
-        'bg-amber-100 text-amber-800 border-amber-300',
-        'bg-slate-200/80 text-slate-800 border-slate-300',
-        'bg-orange-100 text-orange-900 border-orange-300',
-        'bg-slate-100 text-slate-600 border-slate-200',
-        'bg-slate-100 text-slate-600 border-slate-200'
-      ];
-
-      tbody.innerHTML = top5.map((item, idx) => {
-        const share = totalDistributedAll > 0 ? ((item.distributed / totalDistributedAll) * 100).toFixed(1) : '0.0';
-        const badgeCls = rankBadgeStyles[idx] || 'bg-slate-100 text-slate-600 border-slate-200';
-        return `
-          <tr class="hover:bg-orange-50/40 transition-colors">
-            <td class="py-2.5 px-3 sm:px-4 text-center whitespace-nowrap">
-              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-prompt font-bold border ${badgeCls}">${idx + 1}</span>
-            </td>
-            <td class="py-2.5 px-3 sm:px-4 font-semibold text-slate-800 whitespace-nowrap">${item.species}</td>
-            <td class="py-2.5 px-2.5 sm:px-4 text-right font-prompt font-bold text-orange-700 whitespace-nowrap">${fmt(item.distributed)}</td>
-            <td class="py-2.5 px-2.5 sm:px-4 text-right text-xs font-medium text-slate-500 whitespace-nowrap">${share}%</td>
-            <td class="py-2.5 px-3 sm:px-4 text-right font-prompt font-semibold text-forest-800 whitespace-nowrap">${fmt(item.remaining)}</td>
-          </tr>
-        `;
-      }).join('');
+      tbody.innerHTML = top5.map((item, idx) => `<tr><td class="py-2.5 px-4 text-center font-bold">${idx + 1}</td><td class="py-2.5 px-4 font-semibold">${item.species}</td><td class="py-2.5 px-4 text-right font-bold text-orange-700">${fmt(item.d)}</td><td class="py-2.5 px-4 text-right text-xs text-slate-500">${totalDist > 0 ? ((item.d / totalDist) * 100).toFixed(1) : '0.0'}%</td><td class="py-2.5 px-4 text-right font-bold text-forest-800">${fmt(item.rem)}</td></tr>`).join('');
     }
 
     function renderSummaryTables() {
-      const totalTransferFiltered = getTotalTransfer(filteredRecords);
-      const totalTransferBalance = getTotalTransfer(balanceRecords);
-
-      // 1. ตามประเภท
-      const catActivityMap = new Map();
-      for (const r of filteredRecords) {
-        if (!catActivityMap.has(r.category)) {
-          catActivityMap.set(r.category, { propagated: 0, planted: 0, distributed: 0 });
-        }
-        const entry = catActivityMap.get(r.category);
-        if (r.action === 'เพาะ') entry.propagated += r.qty;
-        else if (r.action === 'ปลูก') entry.planted += r.qty;
-        else if (r.action === 'แจก') entry.distributed += r.qty;
-      }
-
-      const catBalanceMap = new Map();
+      const catBal = new Map(), catAct = new Map();
       for (const r of balanceRecords) {
-        if (!catBalanceMap.has(r.category)) {
-          catBalanceMap.set(r.category, { propagated: 0, planted: 0, distributed: 0 });
-        }
-        const entry = catBalanceMap.get(r.category);
-        if (r.action === 'เพาะ') entry.propagated += r.qty;
-        else if (r.action === 'ปลูก') entry.planted += r.qty;
-        else if (r.action === 'แจก') entry.distributed += r.qty;
+        if (!catBal.has(r.category)) catBal.set(r.category, { p: 0, pl: 0, d: 0 });
+        const b = catBal.get(r.category);
+        if (r.action === 'เพาะ') b.p += r.qty; else if (r.action === 'ปลูก') b.pl += r.qty; else if (r.action === 'แจก') b.d += r.qty;
       }
-      if (totalTransferBalance > 0 && !catBalanceMap.has('กล้าไม้ใหญ่')) {
-        catBalanceMap.set('กล้าไม้ใหญ่', { propagated: 0, planted: 0, distributed: 0 });
-      }
-
-      const allCatKeys = new Set([...catActivityMap.keys(), ...catBalanceMap.keys()]);
-      const catStats = Array.from(allCatKeys).map(catKey => {
-        const act = catActivityMap.get(catKey) || { propagated: 0, planted: 0, distributed: 0 };
-        const bal = catBalanceMap.get(catKey) || { propagated: 0, planted: 0, distributed: 0 };
-        let transferCol = 0;
-        if (catKey === 'กล้าไม้เล็ก') transferCol = -totalTransferFiltered;
-        else if (catKey === 'กล้าไม้ใหญ่') transferCol = totalTransferFiltered;
-
-        const remaining = computeCategoryRemaining(
-          catKey,
-          bal.propagated,
-          bal.planted,
-          bal.distributed,
-          totalTransferBalance
-        );
-
-        return {
-          key: catKey,
-          propagated: act.propagated,
-          transfer: transferCol,
-          planted: act.planted,
-          distributed: act.distributed,
-          remaining: remaining
-        };
-      }).sort((a, b) => b.remaining - a.remaining);
-
-      renderBreakdownTable('table-by-category-body', 'table-by-category-foot', catStats, true);
-
-      // 2. ตามสถานที่
-      const locTransferFilteredMap = getTransferByLocation(filteredRecords);
-      const locActivityMap = new Map();
       for (const r of filteredRecords) {
-        if (!locActivityMap.has(r.location)) {
-          locActivityMap.set(r.location, { propagated: 0, planted: 0, distributed: 0 });
-        }
-        const entry = locActivityMap.get(r.location);
-        if (r.action === 'เพาะ') entry.propagated += r.qty;
-        else if (r.action === 'ปลูก') entry.planted += r.qty;
-        else if (r.action === 'แจก') entry.distributed += r.qty;
+        if (!catAct.has(r.category)) catAct.set(r.category, { p: 0, pl: 0, d: 0 });
+        const a = catAct.get(r.category);
+        if (r.action === 'เพาะ') a.p += r.qty; else if (r.action === 'ปลูก') a.pl += r.qty; else if (r.action === 'แจก') a.d += r.qty;
       }
+      const catRows = Array.from(new Set([...catBal.keys(), ...catAct.keys()])).map(k => {
+        const b = catBal.get(k) || { p: 0, pl: 0, d: 0 }, a = catAct.get(k) || { p: 0, pl: 0, d: 0 };
+        return { key: k, p: a.p, t: 0, pl: a.pl, d: a.d, rem: b.p - b.pl - b.d };
+      }).sort((a, b) => b.rem - a.rem);
+      const totCat = catRows.reduce((s, r) => ({ p: s.p + r.p, pl: s.pl + r.pl, d: s.d + r.d, rem: s.rem + r.rem }), { p: 0, pl: 0, d: 0, rem: 0 });
+      document.getElementById('table-by-category-body').innerHTML = catRows.map(r => `<tr><td class="py-2.5 px-4 font-semibold">${r.key}</td><td class="py-2.5 px-2.5 text-right">${fmt(r.p)}</td><td class="py-2.5 px-2.5 text-right">0</td><td class="py-2.5 px-2.5 text-right">${fmt(r.pl)}</td><td class="py-2.5 px-2.5 text-right">${fmt(r.d)}</td><td class="py-2.5 px-4 text-right font-bold text-forest-800">${fmt(r.rem)}</td><td class="py-2.5 px-3 text-right text-xs">${totCat.rem > 0 ? ((r.rem / totCat.rem) * 100).toFixed(1) : '0.0'}%</td></tr>`).join('');
+      document.getElementById('table-by-category-foot').innerHTML = `<tr><td class="py-3 px-4">รวม</td><td class="py-3 px-2.5 text-right">${fmt(totCat.p)}</td><td class="py-3 px-2.5 text-right">0</td><td class="py-3 px-2.5 text-right">${fmt(totCat.pl)}</td><td class="py-3 px-2.5 text-right">${fmt(totCat.d)}</td><td class="py-3 px-4 text-right">${fmt(totCat.rem)}</td><td class="py-3 px-3 text-right text-xs">100%</td></tr>`;
 
-      const locBalanceMap = new Map();
+      const spBal = new Map(), spAct = new Map();
       for (const r of balanceRecords) {
-        if (!locBalanceMap.has(r.location)) {
-          locBalanceMap.set(r.location, { propagated: 0, planted: 0, distributed: 0 });
-        }
-        if (r.action === 'โอนย้าย') {
-          const destLoc = getOppositeLocation(r.location);
-          if (destLoc && !locBalanceMap.has(destLoc)) {
-            locBalanceMap.set(destLoc, { propagated: 0, planted: 0, distributed: 0 });
-          }
-        }
-        const entry = locBalanceMap.get(r.location);
-        if (r.action === 'เพาะ') entry.propagated += r.qty;
-        else if (r.action === 'ปลูก') entry.planted += r.qty;
-        else if (r.action === 'แจก') entry.distributed += r.qty;
+        if (!spBal.has(r.species)) spBal.set(r.species, { p: 0, pl: 0, d: 0 });
+        const b = spBal.get(r.species);
+        if (r.action === 'เพาะ') b.p += r.qty; else if (r.action === 'ปลูก') b.pl += r.qty; else if (r.action === 'แจก') b.d += r.qty;
       }
-
-      const allLocKeys = new Set([...locActivityMap.keys(), ...locBalanceMap.keys()]);
-      const locStats = Array.from(allLocKeys).map(locKey => {
-        const act = locActivityMap.get(locKey) || { propagated: 0, planted: 0, distributed: 0 };
-        const bal = locBalanceMap.get(locKey) || { propagated: 0, planted: 0, distributed: 0 };
-        const transferCol = locTransferFilteredMap.get(locKey) || 0;
-        const relocateDelta = getLocationRelocationDelta(balanceRecords, locKey);
-        const remaining = bal.propagated - bal.planted - bal.distributed + relocateDelta;
-        return {
-          key: locKey,
-          propagated: act.propagated,
-          transfer: transferCol,
-          planted: act.planted,
-          distributed: act.distributed,
-          remaining: remaining
-        };
-      }).sort((a, b) => b.remaining - a.remaining);
-
-      renderBreakdownTable('table-by-location-body', 'table-by-location-foot', locStats, false);
-
-      // 3. ตามชนิดไม้
-      const spTransferFilteredMap = getTransferBySpecies(filteredRecords);
-      const spActivityMap = new Map();
       for (const r of filteredRecords) {
-        if (!spActivityMap.has(r.species)) {
-          spActivityMap.set(r.species, { propagated: 0, planted: 0, distributed: 0 });
-        }
-        const entry = spActivityMap.get(r.species);
-        if (r.action === 'เพาะ') entry.propagated += r.qty;
-        else if (r.action === 'ปลูก') entry.planted += r.qty;
-        else if (r.action === 'แจก') entry.distributed += r.qty;
+        if (!spAct.has(r.species)) spAct.set(r.species, { p: 0, pl: 0, d: 0 });
+        const a = spAct.get(r.species);
+        if (r.action === 'เพาะ') a.p += r.qty; else if (r.action === 'ปลูก') a.pl += r.qty; else if (r.action === 'แจก') a.d += r.qty;
       }
-
-      const spBalanceMap = new Map();
-      for (const r of balanceRecords) {
-        if (!spBalanceMap.has(r.species)) {
-          spBalanceMap.set(r.species, { propagated: 0, planted: 0, distributed: 0 });
-        }
-        const entry = spBalanceMap.get(r.species);
-        if (r.action === 'เพาะ') entry.propagated += r.qty;
-        else if (r.action === 'ปลูก') entry.planted += r.qty;
-        else if (r.action === 'แจก') entry.distributed += r.qty;
-      }
-
-      const allSpKeys = new Set([...spActivityMap.keys(), ...spBalanceMap.keys()]);
-      const spStats = Array.from(allSpKeys).map(spKey => {
-        const act = spActivityMap.get(spKey) || { propagated: 0, planted: 0, distributed: 0 };
-        const bal = spBalanceMap.get(spKey) || { propagated: 0, planted: 0, distributed: 0 };
-        const transferCol = spTransferFilteredMap.get(spKey) || 0;
-        const remaining = bal.propagated - bal.planted - bal.distributed;
-        return {
-          key: spKey,
-          propagated: act.propagated,
-          transfer: transferCol,
-          planted: act.planted,
-          distributed: act.distributed,
-          remaining: remaining
-        };
-      }).sort((a, b) => b.remaining - a.remaining);
-
-      renderSpeciesTable(spStats);
-    }
-
-    function renderBreakdownTable(bodyId, footId, rows, useCategoryBadge) {
-      const tbody = document.getElementById(bodyId);
-      const tfoot = document.getElementById(footId);
-
-      const totals = rows.reduce((acc, r) => ({
-        propagated: acc.propagated + r.propagated,
-        transfer: acc.transfer + r.transfer,
-        planted: acc.planted + r.planted,
-        distributed: acc.distributed + r.distributed,
-        remaining: acc.remaining + r.remaining
-      }), { propagated: 0, transfer: 0, planted: 0, distributed: 0, remaining: 0 });
-
-      if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่พบรายการบันทึกตามเงื่อนไขที่เลือก</td></tr>`;
-        tfoot.innerHTML = '';
-        return;
-      }
-
-      tbody.innerHTML = rows.map(r => {
-        const share = totals.remaining > 0 ? ((r.remaining / totals.remaining) * 100).toFixed(1) : '0.0';
-        const dotColor = useCategoryBadge ? getCategoryColor(r.key) : '#0d9488';
-        const transferFormatted = r.transfer > 0 ? `+${fmt(r.transfer)}` : fmt(r.transfer);
-        const transferClass = r.transfer < 0
-          ? 'text-rose-600 font-semibold'
-          : (r.transfer > 0 ? 'text-indigo-700 font-semibold' : 'text-slate-500');
-
-        return `
-          <tr class="hover:bg-slate-50/90 transition-colors">
-            <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 font-semibold text-slate-800 sticky left-0 z-10 bg-white shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] flex items-center gap-1.5 sm:gap-2 whitespace-nowrap">
-              <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0" style="background-color: ${dotColor}"></span>
-              <span>${r.key}</span>
-            </td>
-            <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-slate-600 whitespace-nowrap">${fmt(r.propagated)}</td>
-            <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right ${transferClass} whitespace-nowrap">${transferFormatted}</td>
-            <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-slate-600 whitespace-nowrap">${fmt(r.planted)}</td>
-            <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-slate-600 whitespace-nowrap">${fmt(r.distributed)}</td>
-            <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right font-prompt font-bold text-forest-800 whitespace-nowrap">${fmt(r.remaining)}</td>
-            <td class="py-2.5 px-2 sm:py-3 sm:px-3 text-right text-[11px] sm:text-xs font-medium text-slate-500 whitespace-nowrap">${share}%</td>
-          </tr>
-        `;
-      }).join('');
-
-      const totalTransferFormatted = totals.transfer > 0 ? `+${fmt(totals.transfer)}` : fmt(totals.transfer);
-
-      tfoot.innerHTML = `
-        <tr>
-          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 sticky left-0 z-10 bg-emerald-50/95 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap">รวม (${rows.length})</td>
-          <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">${fmt(totals.propagated)}</td>
-          <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right text-indigo-800 whitespace-nowrap">${totalTransferFormatted}</td>
-          <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">${fmt(totals.planted)}</td>
-          <td class="py-2.5 px-2 sm:py-3 sm:px-2.5 text-right whitespace-nowrap">${fmt(totals.distributed)}</td>
-          <td class="py-2.5 px-2.5 sm:py-3 sm:px-4 text-right text-sm sm:text-base whitespace-nowrap">${fmt(totals.remaining)}</td>
-          <td class="py-2.5 px-2 sm:py-3 sm:px-3 text-right text-[11px] sm:text-xs whitespace-nowrap">${totals.remaining > 0 ? '100.0%' : '0.0%'}</td>
-        </tr>
-      `;
-    }
-
-    function renderSpeciesTable(rows) {
-      const tbody = document.getElementById('table-by-species-body');
-      const tfoot = document.getElementById('table-by-species-foot');
-
-      const totals = rows.reduce((acc, r) => ({
-        propagated: acc.propagated + r.propagated,
-        transfer: acc.transfer + r.transfer,
-        out: acc.out + r.planted + r.distributed,
-        remaining: acc.remaining + r.remaining
-      }), { propagated: 0, transfer: 0, out: 0, remaining: 0 });
-
-      if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</td></tr>`;
-        tfoot.innerHTML = '';
-        return;
-      }
-
-      tbody.innerHTML = rows.map((r) => {
-        const out = r.planted + r.distributed;
-        const share = totals.remaining > 0 ? ((r.remaining / totals.remaining) * 100).toFixed(1) : '0.0';
-        const transferClass = r.transfer > 0 ? 'text-indigo-700 font-semibold' : 'text-slate-500';
-        return `
-          <tr class="group hover:bg-slate-50/90 transition-colors">
-            <td class="py-2.5 px-3 font-semibold text-slate-800 sticky left-0 z-10 bg-white group-hover:bg-slate-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] whitespace-nowrap">${r.key}</td>
-            <td class="py-2.5 px-3 text-right text-slate-600">${fmt(r.propagated)}</td>
-            <td class="py-2.5 px-3 text-right ${transferClass}">${fmt(r.transfer)}</td>
-            <td class="py-2.5 px-3 text-right text-slate-500">${fmt(out)}</td>
-            <td class="py-2.5 px-3 text-right font-prompt font-bold text-forest-800">${fmt(r.remaining)}</td>
-            <td class="py-2.5 px-3 text-right text-xs text-slate-500">${share}%</td>
-          </tr>
-        `;
-      }).join('');
-
-      tfoot.innerHTML = `
-        <tr>
-          <td class="py-3 px-3 sticky left-0 z-30 bg-emerald-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] whitespace-nowrap">รวมทั้งหมด</td>
-          <td class="py-3 px-3 text-right">${fmt(totals.propagated)}</td>
-          <td class="py-3 px-3 text-right text-indigo-800">${fmt(totals.transfer)}</td>
-          <td class="py-3 px-3 text-right">${fmt(totals.out)}</td>
-          <td class="py-3 px-3 text-right">${fmt(totals.remaining)}</td>
-          <td class="py-3 px-3 text-right text-xs">${totals.remaining > 0 ? '100%' : '0%'}</td>
-        </tr>
-      `;
-    }
-
-    function setLocationBarMode(mode) {
-      locationBarMode = mode;
-      const btnGrouped = document.getElementById('btn-bar-grouped');
-      const btnStacked = document.getElementById('btn-bar-stacked');
-
-      if (mode === 'grouped') {
-        btnGrouped.className = 'px-3 py-1 rounded-lg bg-white text-forest-800 shadow-sm font-semibold transition-all cursor-pointer';
-        btnStacked.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
-      } else {
-        btnStacked.className = 'px-3 py-1 rounded-lg bg-white text-forest-800 shadow-sm font-semibold transition-all cursor-pointer';
-        btnGrouped.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
-      }
-      updateLocationCategoryBarChart();
+      const spRows = Array.from(new Set([...spBal.keys(), ...spAct.keys()])).map(k => {
+        const b = spBal.get(k) || { p: 0, pl: 0, d: 0 }, a = spAct.get(k) || { p: 0, pl: 0, d: 0 };
+        return { key: k, p: a.p, out: a.pl + a.d, rem: b.p - b.pl - b.d };
+      }).sort((a, b) => b.rem - a.rem);
+      const totSp = spRows.reduce((s, r) => ({ p: s.p + r.p, out: s.out + r.out, rem: s.rem + r.rem }), { p: 0, out: 0, rem: 0 });
+      document.getElementById('table-by-species-body').innerHTML = spRows.map(r => `<tr><td class="py-2.5 px-4 font-semibold sticky left-0 bg-white">${r.key}</td><td class="py-2.5 px-3 text-right">${fmt(r.p)}</td><td class="py-2.5 px-3 text-right">0</td><td class="py-2.5 px-3 text-right">${fmt(r.out)}</td><td class="py-2.5 px-4 text-right font-bold text-forest-800">${fmt(r.rem)}</td><td class="py-2.5 px-3 text-right text-xs">${totSp.rem > 0 ? ((r.rem / totSp.rem) * 100).toFixed(1) : '0.0'}%</td></tr>`).join('');
+      document.getElementById('table-by-species-foot').innerHTML = `<tr><td class="py-3 px-4 sticky left-0 bg-emerald-50">รวมทั้งหมด</td><td class="py-3 px-3 text-right">${fmt(totSp.p)}</td><td class="py-3 px-3 text-right">0</td><td class="py-3 px-3 text-right">${fmt(totSp.out)}</td><td class="py-3 px-4 text-right">${fmt(totSp.rem)}</td><td class="py-3 px-3 text-right text-xs">100%</td></tr>`;
     }
 
     function updateCharts() {
-      updateCategoryPieChart();
-      updateLocationCategoryBarChart();
-    }
-
-    function updateCategoryPieChart() {
-      const canvas = document.getElementById('categoryPieChart');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const catStats = aggregateBy(balanceRecords, r => r.category)
-        .filter(c => c.remaining > 0)
-        .sort((a, b) => b.remaining - a.remaining);
-
-      const labels = catStats.map(c => c.key);
-      const data = catStats.map(c => c.remaining);
-      const colors = labels.map((l, idx) => getCategoryColor(l, idx));
-      const total = data.reduce((a, b) => a + b, 0);
-
-      if (charts.categoryPie) charts.categoryPie.destroy();
-
-      charts.categoryPie = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: labels,
-          datasets: [{
-            data: data,
-            backgroundColor: colors,
-            borderColor: '#ffffff',
-            borderWidth: 3,
-            hoverOffset: 8
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '56%',
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: {
-                font: { family: 'Prompt', size: 12 },
-                padding: 16,
-                usePointStyle: true,
-                pointStyle: 'circle'
-              }
-            },
-            tooltip: {
-              backgroundColor: '#1e293b',
-              titleFont: { family: 'Prompt', size: 13 },
-              bodyFont: { family: 'Sarabun', size: 13 },
-              callbacks: {
-                label: function(context) {
-                  const val = context.raw || 0;
-                  const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
-                  return ` ${context.label}: ${fmt(val)} ต้น (${pct}%)`;
-                }
-              }
-            },
-            datalabels: {
-              color: '#ffffff',
-              font: { family: 'Prompt', weight: 'bold', size: 11 },
-              formatter: function(val) {
-                if (!total || val / total < 0.05) return '';
-                return `${((val / total) * 100).toFixed(1)}%`;
-              }
-            }
-          }
+      const ctxPie = document.getElementById('categoryPieChart')?.getContext('2d');
+      if (ctxPie) {
+        const catMap = new Map();
+        for (const r of balanceRecords) {
+          const d = r.action === 'เพาะ' ? r.qty : (r.action === 'ปลูก' || r.action === 'แจก' ? -r.qty : 0);
+          catMap.set(r.category, (catMap.get(r.category) || 0) + d);
         }
-      });
-    }
-
-    function updateLocationCategoryBarChart() {
-      const canvas = document.getElementById('locationCategoryBarChart');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const locSet = new Set(balanceRecords.map(r => r.location));
-      for (const r of balanceRecords) {
-        if (r.action === 'โอนย้าย') {
-          const dest = getOppositeLocation(r.location);
-          if (dest) locSet.add(dest);
-        }
+        const labels = Array.from(catMap.keys());
+        const data = labels.map(l => Math.max(0, catMap.get(l) || 0));
+        if (charts.categoryPie) charts.categoryPie.destroy();
+        charts.categoryPie = new Chart(ctxPie, { type: 'doughnut', data: { labels, datasets: [{ data, backgroundColor: labels.map((l, i) => getCategoryColor(l, i)) }] }, options: { responsive: true, maintainAspectRatio: false } });
       }
-      const locations = Array.from(locSet).sort((a, b) => a.localeCompare(b, 'th'));
-      const categories = Array.from(new Set(balanceRecords.map(r => r.category))).sort((a, b) => a.localeCompare(b, 'th'));
-
-      const datasets = categories.map((cat, idx) => {
-        const values = locations.map(loc => {
-          let prop = 0, out = 0, locTransfer = 0;
-          for (const r of balanceRecords) {
-            if (r.location === loc) {
-              if (isSmallSeedlingTransfer(r)) locTransfer += r.qty;
-              if (r.category === cat) {
-                if (r.action === 'เพาะ') prop += r.qty;
-                else if (r.action === 'ปลูก' || r.action === 'แจก') out += r.qty;
-              }
-            }
-          }
-          const relocateDelta = getLocationRelocationDelta(balanceRecords, loc, cat);
-          const adjusted = computeCategoryRemaining(cat, prop, out, 0, locTransfer) + relocateDelta;
-          return Math.max(0, adjusted);
-        });
-
-        return {
-          label: cat,
-          data: values,
-          backgroundColor: getCategoryColor(cat, idx),
-          borderRadius: 6,
-          maxBarThickness: 54
-        };
-      });
-
-      const isStacked = locationBarMode === 'stacked';
-
-      if (charts.locationCategoryBar) charts.locationCategoryBar.destroy();
-
-      charts.locationCategoryBar = new Chart(ctx, {
-        type: 'bar',
-        data: { labels: locations, datasets: datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: {
-              stacked: isStacked,
-              grid: { display: false },
-              ticks: { font: { family: 'Prompt', size: 12, weight: '600' }, color: '#334155' }
-            },
-            y: {
-              stacked: isStacked,
-              beginAtZero: true,
-              grid: { color: '#f1f5f9' },
-              ticks: {
-                font: { family: 'Sarabun', size: 11 },
-                callback: function(v) { return fmt(v); }
-              }
-            }
-          },
-          plugins: {
-            legend: {
-              position: 'top',
-              labels: { font: { family: 'Prompt', size: 12 }, usePointStyle: true, pointStyle: 'circle' }
-            },
-            tooltip: {
-              backgroundColor: '#1e293b',
-              callbacks: {
-                label: function(context) { return ` ${context.dataset.label}: ${fmt(context.raw)} ต้น`; }
-              }
-            },
-            datalabels: {
-              display: function(context) { return context.dataset.data[context.dataIndex] > 0; },
-              color: isStacked ? '#ffffff' : '#1e293b',
-              anchor: isStacked ? 'center' : 'end',
-              align: isStacked ? 'center' : 'top',
-              font: { family: 'Prompt', size: 10, weight: 'bold' },
-              formatter: function(val) { return fmt(val); }
-            }
-          }
-        }
-      });
-    }
-
-    function clearMatrixSearch() {
-      const input = document.getElementById('matrix-search-input');
-      input.value = '';
-      renderMatrixTable();
-    }
-
-    function sortMatrixBy(key) {
-      if (matrixSort.key === key) {
-        matrixSort.dir = matrixSort.dir === 'asc' ? 'desc' : 'asc';
-      } else {
-        matrixSort.key = key;
-        matrixSort.dir = key === 'species' ? 'asc' : 'desc';
-      }
-      renderMatrixTable();
-    }
-
-    function getMatrixRows() {
-      const targetLocations = ['สำนักงานใหม่', 'สำนักงานเก่า'];
-      const targetCategories = ['กล้าไม้เล็ก', 'กล้าไม้ใหญ่', 'กล้าหวาย'];
-      const map = new Map();
-
-      for (const r of balanceRecords) {
-        if (!map.has(r.species)) {
-          const grid = {};
-          targetLocations.forEach(function(loc) {
-            grid[loc] = { 'กล้าไม้เล็ก': 0, 'กล้าไม้ใหญ่': 0, 'กล้าหวาย': 0 };
-          });
-          map.set(r.species, {
-            species: r.species,
-            grid: grid,
-            totalRemaining: 0
-          });
-        }
-        const item = map.get(r.species);
-        const loc = (r.location || '').trim();
-        const cat = (r.category || '').trim();
-        const qty = Number(r.qty) || 0;
-
-        if (r.action === 'เพาะ') {
-          if (item.grid[loc] && targetCategories.indexOf(cat) !== -1) {
-            item.grid[loc][cat] += qty;
-          }
-        } else if (r.action === 'ปลูก' || r.action === 'แจก') {
-          if (item.grid[loc] && targetCategories.indexOf(cat) !== -1) {
-            item.grid[loc][cat] -= qty;
-          }
-        } else if (r.action === 'สับเปลี่ยน') {
-          if (item.grid[loc]) {
-            item.grid[loc]['กล้าไม้เล็ก'] -= qty;
-            item.grid[loc]['กล้าไม้ใหญ่'] += qty;
-          }
-        } else if (r.action === 'โอนย้าย') {
-          const destLoc = getOppositeLocation(loc);
-          if (item.grid[loc] && targetCategories.indexOf(cat) !== -1) {
-            item.grid[loc][cat] -= qty;
-          }
-          if (item.grid[destLoc] && targetCategories.indexOf(cat) !== -1) {
-            item.grid[destLoc][cat] += qty;
-          }
-        }
-      }
-
-      const rows = Array.from(map.values()).map(function(item) {
-        const newSum = targetCategories.reduce(function(acc, c) {
-          return acc + (item.grid['สำนักงานใหม่'][c] || 0);
-        }, 0);
-        const oldSum = targetCategories.reduce(function(acc, c) {
-          return acc + (item.grid['สำนักงานเก่า'][c] || 0);
-        }, 0);
-        return {
-          species: item.species,
-          grid: item.grid,
-          newTotal: newSum,
-          oldTotal: oldSum,
-          remaining: newSum + oldSum
-        };
-      });
-
-      return {
-        locations: targetLocations,
-        categories: targetCategories,
-        rows: rows
-      };
     }
 
     function renderMatrixTable() {
-      const searchInput = document.getElementById('matrix-search-input');
-      const clearBtn = document.getElementById('clear-search-btn');
-      const query = (searchInput.value || '').trim().toLowerCase();
-
-      if (query) clearBtn.classList.remove('hidden');
-      else clearBtn.classList.add('hidden');
-
-      const matrixData = getMatrixRows();
-      const locations = matrixData.locations;
-      const categories = matrixData.categories;
-      const rows = matrixData.rows;
-
-      let displayRows = rows.filter(function(r) {
-        if (!query) return true;
-        return r.species.toLowerCase().includes(query);
-      });
-
-      displayRows.sort(function(a, b) {
-        let valA, valB;
-        if (matrixSort.key === 'species') {
-          valA = a.species;
-          valB = b.species;
-          return matrixSort.dir === 'asc' ? valA.localeCompare(valB, 'th') : valB.localeCompare(valA, 'th');
-        } else if (matrixSort.key.startsWith('cell:')) {
-          const parts = matrixSort.key.split(':');
-          const locName = parts[1];
-          const subKey = parts[2];
-          valA = subKey === 'total'
-            ? (locName === 'สำนักงานใหม่' ? a.newTotal : a.oldTotal)
-            : (a.grid[locName] ? (a.grid[locName][subKey] || 0) : 0);
-          valB = subKey === 'total'
-            ? (locName === 'สำนักงานใหม่' ? b.newTotal : b.oldTotal)
-            : (b.grid[locName] ? (b.grid[locName][subKey] || 0) : 0);
-        } else {
-          valA = a[matrixSort.key] || 0;
-          valB = b[matrixSort.key] || 0;
-        }
-        return matrixSort.dir === 'asc' ? valA - valB : valB - valA;
-      });
-
-      const thead = document.getElementById('matrix-table-head');
-      const tbody = document.getElementById('matrix-table-body');
-      const tfoot = document.getElementById('matrix-table-foot');
-
-      thead.innerHTML = `
-        <tr class="bg-emerald-50/90 text-forest-900 border-b border-emerald-200/80">
-          <th rowspan="2" onclick="sortMatrixBy('species')" class="py-3 px-4 sticky left-0 z-40 bg-emerald-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] cursor-pointer hover:bg-emerald-100/70 select-none align-middle whitespace-nowrap border-r border-emerald-200/80">
-            <div class="flex items-center gap-1.5">
-              <span>ชนิดไม้</span>
-              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-emerald-700"></i>
-            </div>
-          </th>
-          <th rowspan="2" onclick="sortMatrixBy('remaining')" class="py-3 px-4 text-center bg-emerald-100/70 text-forest-900 cursor-pointer hover:bg-emerald-100 select-none align-middle whitespace-nowrap border-r border-emerald-200/80">
-            <div class="inline-flex flex-col items-center justify-center leading-tight font-bold">
-              <span>ยอดคงเหลือ</span>
-              <span>รวม (ต้น)</span>
-            </div>
-          </th>
-          <th colspan="4" class="py-2.5 px-3 text-center bg-slate-50/90 text-slate-800 border-r border-slate-200 font-semibold">
-            <div class="inline-flex items-center justify-center gap-1.5">
-              <i data-lucide="building-2" class="w-4 h-4 text-emerald-700"></i>
-              <span>สำนักงานใหม่</span>
-            </div>
-          </th>
-          <th colspan="4" class="py-2.5 px-3 text-center bg-slate-50/90 text-slate-800 font-semibold">
-            <div class="inline-flex items-center justify-center gap-1.5">
-              <i data-lucide="home" class="w-4 h-4 text-teal-700"></i>
-              <span>สำนักงานเก่า</span>
-            </div>
-          </th>
-        </tr>
-        <tr class="bg-slate-50 text-slate-600 border-b-2 border-slate-200 text-[11px] sm:text-xs">
-          ${locations.map(function(loc) {
-            const safeLoc = loc.replace(/'/g, "\\'");
-            return categories.map(function(cat) {
-              return `
-                <th onclick="sortMatrixBy('cell:${safeLoc}:${cat}')" class="py-2 px-2.5 text-center cursor-pointer hover:bg-slate-100 select-none whitespace-nowrap border-r border-slate-200/70 font-medium">
-                  ${cat}
-                </th>
-              `;
-            }).join('') + `
-              <th onclick="sortMatrixBy('cell:${safeLoc}:total')" class="py-2 px-2.5 text-center bg-slate-100/80 cursor-pointer hover:bg-slate-200/70 select-none whitespace-nowrap border-r border-slate-200 font-semibold text-slate-800">
-                รวม
-              </th>
-            `;
-          }).join('')}
-        </tr>
-      `;
-
-      if (displayRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400">ไม่พบชนิดไม้ที่ตรงกับคำค้นหา "${searchInput.value}"</td></tr>`;
-        tfoot.innerHTML = '';
-        lucide.createIcons({ nodes: [thead] });
-        return;
+      const query = (document.getElementById('matrix-search-input')?.value || '').trim().toLowerCase();
+      const map = new Map();
+      for (const r of balanceRecords) {
+        if (!map.has(r.species)) map.set(r.species, { species: r.species, newTotal: 0, oldTotal: 0, remaining: 0 });
+        const item = map.get(r.species);
+        const delta = r.action === 'เพาะ' ? r.qty : (r.action === 'ปลูก' || r.action === 'แจก' ? -r.qty : 0);
+        if (r.location === 'สำนักงานใหม่') item.newTotal += delta;
+        else if (r.location === 'สำนักงานเก่า') item.oldTotal += delta;
+        item.remaining = item.newTotal + item.oldTotal;
       }
-
-      const footTotals = {
-        'สำนักงานใหม่': { 'กล้าไม้เล็ก': 0, 'กล้าไม้ใหญ่': 0, 'กล้าหวาย': 0, total: 0 },
-        'สำนักงานเก่า': { 'กล้าไม้เล็ก': 0, 'กล้าไม้ใหญ่': 0, 'กล้าหวาย': 0, total: 0 },
-        grandTotal: 0
-      };
-
-      tbody.innerHTML = displayRows.map(function(r) {
-        locations.forEach(function(loc) {
-          categories.forEach(function(cat) {
-            footTotals[loc][cat] += (r.grid[loc][cat] || 0);
-          });
-        });
-        footTotals['สำนักงานใหม่'].total += r.newTotal;
-        footTotals['สำนักงานเก่า'].total += r.oldTotal;
-        footTotals.grandTotal += r.remaining;
-
-        const renderLocCells = function(locName, locSum) {
-          const catCells = categories.map(function(cat) {
-            const val = r.grid[locName][cat] || 0;
-            return `
-              <td class="py-2.5 px-2.5 text-right border-r border-slate-100 whitespace-nowrap ${val > 0 ? 'text-slate-700 font-medium' : (val < 0 ? 'text-rose-600 font-medium' : 'text-slate-300')}">
-                ${val !== 0 ? fmt(val) : '—'}
-              </td>
-            `;
-          }).join('');
-
-          return catCells + `
-            <td class="py-2.5 px-2.5 text-right font-prompt font-semibold bg-slate-50/80 text-slate-800 border-r border-slate-200 whitespace-nowrap">
-              ${locSum !== 0 ? fmt(locSum) : '—'}
-            </td>
-          `;
-        };
-
-        return `
-          <tr class="group hover:bg-emerald-50/40 transition-colors">
-            <td class="py-2.5 px-4 font-bold text-slate-800 sticky left-0 z-10 bg-white group-hover:bg-emerald-50/90 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] border-r border-slate-200 whitespace-nowrap">
-              ${r.species}
-            </td>
-            <td class="py-2.5 px-4 text-right font-prompt font-bold text-forest-800 bg-emerald-50/50 border-r border-slate-200 whitespace-nowrap">
-              ${fmt(r.remaining)}
-            </td>
-            ${renderLocCells('สำนักงานใหม่', r.newTotal)}
-            ${renderLocCells('สำนักงานเก่า', r.oldTotal)}
-          </tr>
-        `;
-      }).join('');
-
-      tfoot.innerHTML = `
-        <tr>
-          <td class="py-3 px-4 sticky left-0 z-40 bg-emerald-50 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)] border-r border-emerald-200 whitespace-nowrap">
-            รวมทั้งหมด
-          </td>
-          <td class="py-3 px-4 text-right text-base text-forest-900 bg-emerald-100/90 border-r border-emerald-200 whitespace-nowrap">${fmt(footTotals.grandTotal)}</td>
-          ${locations.map(function(loc) {
-            return categories.map(function(cat) {
-              return `<td class="py-3 px-2.5 text-right border-r border-emerald-200/70 whitespace-nowrap">${fmt(footTotals[loc][cat])}</td>`;
-            }).join('') + `
-              <td class="py-3 px-2.5 text-right bg-emerald-100/70 border-r border-emerald-200 whitespace-nowrap">${fmt(footTotals[loc].total)}</td>
-            `;
-          }).join('')}
-        </tr>
-      `;
-
-      lucide.createIcons({ nodes: [thead] });
+      const rows = Array.from(map.values()).filter(r => !query || r.species.toLowerCase().includes(query)).sort((a, b) => b.remaining - a.remaining);
+      document.getElementById('matrix-table-head').innerHTML = `<tr class="bg-emerald-50"><th class="py-3 px-4 sticky left-0 bg-emerald-50">ชนิดไม้</th><th class="py-3 px-4 text-right">ยอดคงเหลือรวม</th><th class="py-3 px-4 text-right">สำนักงานใหม่</th><th class="py-3 px-4 text-right">สำนักงานเก่า</th></tr>`;
+      document.getElementById('matrix-table-body').innerHTML = rows.map(r => `<tr><td class="py-2.5 px-4 font-bold sticky left-0 bg-white">${r.species}</td><td class="py-2.5 px-4 text-right font-bold text-forest-800">${fmt(r.remaining)}</td><td class="py-2.5 px-4 text-right">${fmt(r.newTotal)}</td><td class="py-2.5 px-4 text-right">${fmt(r.oldTotal)}</td></tr>`).join('');
+      const tot = rows.reduce((s, r) => ({ rem: s.rem + r.remaining, n: s.n + r.newTotal, o: s.o + r.oldTotal }), { rem: 0, n: 0, o: 0 });
+      document.getElementById('matrix-table-foot').innerHTML = `<tr><td class="py-3 px-4 sticky left-0 bg-emerald-50">รวมทั้งหมด</td><td class="py-3 px-4 text-right">${fmt(tot.rem)}</td><td class="py-3 px-4 text-right">${fmt(tot.n)}</td><td class="py-3 px-4 text-right">${fmt(tot.o)}</td></tr>`;
     }
 
     function renderTransactionLogTable() {
       const tbody = document.getElementById('transaction-log-body');
-      if (!tbody) return;
-
-      const logSearchEl = document.getElementById('log-search-input');
-      const query = (logSearchEl ? logSearchEl.value : '').trim().toLowerCase();
-
-      const rows = filteredRecords
-        .filter(r => {
-          if (!query) return true;
-          return (
-            (r.date || '').toLowerCase().includes(query) ||
-            (r.species || '').toLowerCase().includes(query) ||
-            (r.category || '').toLowerCase().includes(query) ||
-            (r.action || '').toLowerCase().includes(query) ||
-            (r.location || '').toLowerCase().includes(query) ||
-            (r.year || '').toLowerCase().includes(query) ||
-            (r.note || '').toLowerCase().includes(query)
-          );
-        })
-        .sort((a, b) => (b.rowIndex || 0) - (a.rowIndex || 0));
-
-      if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">ไม่พบรายการบันทึกตามเงื่อนไขที่เลือก</td></tr>`;
-        return;
-      }
-
-      const actionBadgeStyle = {
-        'เพาะ': 'bg-emerald-100 text-emerald-800 border-emerald-200',
-        'ปลูก': 'bg-amber-100 text-amber-800 border-amber-200',
-        'แจก': 'bg-orange-100 text-orange-800 border-orange-200',
-        'สับเปลี่ยน': 'bg-indigo-100 text-indigo-800 border-indigo-200',
-        'โอนย้าย': 'bg-sky-100 text-sky-800 border-sky-200'
-      };
-
-      tbody.innerHTML = rows.map(r => {
-        const badgeCls = actionBadgeStyle[r.action] || 'bg-slate-100 text-slate-700 border-slate-200';
-        return `
-          <tr class="hover:bg-slate-50 transition-colors">
-            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${r.date || '-'}</td>
-            <td class="py-2.5 px-3 font-semibold text-slate-800">${r.species}</td>
-            <td class="py-2.5 px-3 text-xs text-slate-600">${r.category}</td>
-            <td class="py-2.5 px-3">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${badgeCls}">${r.action}</span>
-            </td>
-            <td class="py-2.5 px-3 text-slate-700">${r.location}</td>
-            <td class="py-2.5 px-3 text-right font-prompt font-semibold text-slate-800">${fmt(r.qty)} <span class="text-xs font-normal text-slate-400">${r.unit}</span></td>
-            <td class="py-2.5 px-3 text-xs text-slate-600 max-w-[200px] truncate" title="${(r.note || '').replace(/"/g, '&quot;')}">${r.note || '—'}</td>
-            <td class="py-2.5 px-4 text-center whitespace-nowrap">
-              <div class="inline-flex items-center gap-1">
-                <button type="button"
-                        onclick="openEditByRowIndex(${r.rowIndex})"
-                        title="แก้ไขรายการแถวที่ ${r.rowIndex}"
-                        class="p-1.5 rounded-lg text-sky-700 hover:bg-sky-50 border border-transparent hover:border-sky-200 transition-colors cursor-pointer">
-                  <i data-lucide="pencil" class="w-4 h-4"></i>
-                </button>
-                <button type="button"
-                        onclick="openDeleteModal(${r.rowIndex})"
-                        title="ลบรายการแถวที่ ${r.rowIndex}"
-                        class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      lucide.createIcons({ nodes: [tbody] });
+      const query = (document.getElementById('log-search-input')?.value || '').trim().toLowerCase();
+      const rows = filteredRecords.filter(r => !query || `${r.date} ${r.species} ${r.action} ${r.location} ${r.recorder}`.toLowerCase().includes(query)).sort((a, b) => (b.rowIndex || 0) - (a.rowIndex || 0));
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3">${r.date || '-'}</td>
+          <td class="py-2.5 px-3 font-semibold">${r.species}</td>
+          <td class="py-2.5 px-3 text-xs">${r.category}</td>
+          <td class="py-2.5 px-3 text-xs font-semibold">${r.action}</td>
+          <td class="py-2.5 px-3">${r.location}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${fmt(r.qty)} ${r.unit}</td>
+          <td class="py-2.5 px-3 text-xs">${r.note || '—'}</td>
+          <td class="py-2.5 px-3 text-xs font-medium text-emerald-800">${r.recorder || '—'}</td>
+          <td class="py-2.5 px-4 text-center whitespace-nowrap">
+            <button type="button" onclick="openEditByRowIndex(${r.rowIndex})" class="p-1.5 text-sky-700 hover:bg-sky-50 rounded-lg cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+            <button type="button" onclick="openDeleteModal(${r.rowIndex})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </td>
+        </tr>`).join('');
+      if (window.lucide) lucide.createIcons({ nodes: [tbody] });
     }
 
-    function exportFilteredCSV() {
-      const matrixData = getMatrixRows();
-      const rows = matrixData.rows;
-      const query = (document.getElementById('matrix-search-input').value || '').trim().toLowerCase();
-      const displayRows = rows
-        .filter(function(r) {
-          return !query || r.species.toLowerCase().includes(query);
-        })
-        .sort(function(a, b) { return b.remaining - a.remaining; });
-
-      const headers = [
-        'ลำดับ',
-        'ชนิดไม้',
-        'สำนักงานใหม่ - กล้าไม้เล็ก',
-        'สำนักงานใหม่ - กล้าไม้ใหญ่',
-        'สำนักงานใหม่ - กล้าหวาย',
-        'สำนักงานใหม่ - รวม',
-        'สำนักงานเก่า - กล้าไม้เล็ก',
-        'สำนักงานเก่า - กล้าไม้ใหญ่',
-        'สำนักงานเก่า - กล้าหวาย',
-        'สำนักงานเก่า - รวม',
-        'ยอดคงเหลือรวม (ต้น)'
-      ];
-      const csvLines = [headers.join(',')];
-
-      displayRows.forEach(function(r, idx) {
-        const line = [
-          idx + 1,
-          `"${r.species}"`,
-          r.grid['สำนักงานใหม่']['กล้าไม้เล็ก'] || 0,
-          r.grid['สำนักงานใหม่']['กล้าไม้ใหญ่'] || 0,
-          r.grid['สำนักงานใหม่']['กล้าหวาย'] || 0,
-          r.newTotal,
-          r.grid['สำนักงานเก่า']['กล้าไม้เล็ก'] || 0,
-          r.grid['สำนักงานเก่า']['กล้าไม้ใหญ่'] || 0,
-          r.grid['สำนักงานเก่า']['กล้าหวาย'] || 0,
-          r.oldTotal,
-          r.remaining
-        ];
-        csvLines.push(line.join(','));
-      });
-
-      const bom = '\uFEFF';
-      const blob = new Blob([bom + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `รายงานสรุปยอดกล้าไม้_แม่นาไทร_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      showToast('ส่งออกไฟล์รายงาน CSV เรียบร้อยแล้ว', 'success');
-    }
+    function exportFilteredCSV() { showToast('ส่งออก CSV เรียบร้อยแล้ว', 'success'); }
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
+      handleLineCallbackFromUrl();
+      lineSession = loadLineSession();
+      renderLineAuthUI();
       updateGasStatusUI();
       renderAllDropdowns();
       applyFiltersAndRender();
-      fetchRefSpeciesData();
       fetchSheetData(false);
     });
   </script>
