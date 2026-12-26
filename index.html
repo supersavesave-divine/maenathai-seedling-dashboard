@@ -140,13 +140,6 @@
             <span>โหลดใหม่</span>
           </button>
 
-          <a href="https://docs.google.com/spreadsheets/d/1lmDXN0g82xiGz8I330g22LflkowER_5SCQPkOOTe_Uo/edit"
-             target="_blank"
-             rel="noopener noreferrer"
-             class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all whitespace-nowrap">
-            <i data-lucide="external-link" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-            <span>เปิด Sheet</span>
-          </a>
         </div>
       </div>
     </div>
@@ -321,7 +314,12 @@
         </div>
 
         <!-- Submit Buttons -->
-        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+          <a href="https://docs.google.com/spreadsheets/d/1lmDXN0g82xiGz8I330g22LflkowER_5SCQPkOOTe_Uo/edit" target="_blank" rel="noopener noreferrer"
+             class="mr-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 whitespace-nowrap">
+            <i data-lucide="external-link" class="w-4 h-4 shrink-0"></i>
+            <span>เปิด Sheet</span>
+          </a>
           <button type="button" onclick="closeEntryModal()"
                   class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
             ยกเลิก
@@ -3929,6 +3927,7 @@
     openEntryModal = guard(openEntryModal);
     openDeleteModal = guard(openDeleteModal);
     openSpeciesManagerModal = guard(openSpeciesManagerModal);
+
   </script>
 <button id="auth-lock-btn" type="button" hidden onclick="lockSystem()" style="position:fixed;left:16px;bottom:16px;z-index:40" class="px-3 py-2 rounded-full bg-slate-800 text-white text-xs shadow-lg">🔓 ออกจากระบบ</button>
 </body>
