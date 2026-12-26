@@ -118,14 +118,6 @@
 
         <!-- Action Buttons -->
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full md:w-auto">
-          <button id="auth-status-btn"
-                  type="button"
-                  onclick="handleAuthButtonClick()"
-                  class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all cursor-pointer whitespace-nowrap">
-            <i id="auth-status-icon" data-lucide="log-in" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
-            <span id="auth-status-label">เข้าสู่ระบบเจ้าหน้าที่</span>
-          </button>
-
           <button id="open-entry-modal-btn"
                   onclick="openEntryModal()"
                   class="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-amber-400 hover:bg-amber-300 active:scale-[0.98] text-amber-950 shadow-md transition-all cursor-pointer whitespace-nowrap">
@@ -159,61 +151,6 @@
       </div>
     </div>
   </header>
-
-  <!-- Modal: เข้าสู่ระบบเจ้าหน้าที่ (ชื่อผู้ใช้ + รหัสผ่านจากแผ่นงาน users) -->
-  <div id="login-modal" onclick="closeLoginModal()" class="hidden fixed inset-0 z-[80] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
-    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-      <div class="bg-gradient-to-r from-forest-900 to-emerald-800 px-5 py-4 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="p-2 rounded-xl bg-white/15">
-            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-300"></i>
-          </div>
-          <div>
-            <h3 class="text-base font-bold">เข้าสู่ระบบเจ้าหน้าที่</h3>
-            <p class="text-xs text-emerald-100/85">ยืนยันตัวตนก่อนบันทึก แก้ไข หรือลบข้อมูล</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeLoginModal()" class="p-1.5 rounded-lg hover:bg-white/15 text-emerald-100 hover:text-white transition-colors cursor-pointer">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <form onsubmit="submitLoginForm(event)" class="p-5 space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้ใช้ (Username) <span class="text-rose-500">*</span></label>
-          <input id="login-username-input"
-                 type="text"
-                 autocomplete="username"
-                 required
-                 placeholder="เช่น admin"
-                 class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (Password) <span class="text-rose-500">*</span></label>
-          <input id="login-password-input"
-                 type="password"
-                 autocomplete="current-password"
-                 required
-                 placeholder="กรอกรหัสผ่าน"
-                 class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-
-        <p id="login-error-msg" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
-
-        <div class="pt-2 flex items-center justify-end gap-2.5">
-          <button type="button" onclick="closeLoginModal()"
-                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
-            ยกเลิก
-          </button>
-          <button id="login-submit-btn" type="submit"
-                  class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-prompt font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition-all cursor-pointer">
-            <i data-lucide="log-in" class="w-4 h-4"></i>
-            <span>เข้าสู่ระบบ</span>
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <!-- Modal: บันทึกรายการใหม่ลงแผ่นงาน "การดำเนินการ" -->
   <div id="entry-modal" onclick="closeEntryModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
@@ -929,7 +866,6 @@
               <th class="py-3 px-3">สถานที่</th>
               <th class="py-3 px-3 text-right">จำนวน</th>
               <th class="py-3 px-3">หมายเหตุ</th>
-              <th class="py-3 px-3">ผู้บันทึก</th>
               <th class="py-3 px-4 text-center w-28">จัดการ</th>
             </tr>
           </thead>
@@ -959,155 +895,7 @@
     const GAS_STORAGE_KEY = 'maenathai_seedling_gas_url';
     const GAS_WINDOW_NAME_PREFIX = 'MAENATHAI_GAS_URL:';
     const GAS_HASH_PREFIX = 'gasUrl=';
-    const AUTH_STORAGE_KEY = 'maenathai_seedling_auth';
     let inMemoryGasUrl = '';
-    let currentAuth = null; // { username, password, displayName }
-    let pendingAfterLoginAction = null;
-
-    function loadStoredAuth() {
-      try {
-        const raw = sessionStorage.getItem(AUTH_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.username && parsed.password) {
-            currentAuth = parsed;
-          }
-        }
-      } catch (e) {}
-      updateAuthHeaderUI();
-    }
-
-    function saveStoredAuth(authObj) {
-      currentAuth = authObj;
-      try {
-        if (authObj) sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authObj));
-        else sessionStorage.removeItem(AUTH_STORAGE_KEY);
-      } catch (e) {}
-      updateAuthHeaderUI();
-    }
-
-    function updateAuthHeaderUI() {
-      const btn = document.getElementById('auth-status-btn');
-      const icon = document.getElementById('auth-status-icon');
-      const label = document.getElementById('auth-status-label');
-      if (!btn || !icon || !label) return;
-
-      if (currentAuth && currentAuth.displayName) {
-        btn.className = 'col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-emerald-500/30 hover:bg-rose-500/40 text-white border border-emerald-300/50 transition-all cursor-pointer whitespace-nowrap';
-        icon.setAttribute('data-lucide', 'user-check');
-        label.textContent = `${currentAuth.displayName} (ออก)`;
-      } else {
-        btn.className = 'col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-sm font-prompt font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-all cursor-pointer whitespace-nowrap';
-        icon.setAttribute('data-lucide', 'log-in');
-        label.textContent = 'เข้าสู่ระบบเจ้าหน้าที่';
-      }
-      if (window.lucide) lucide.createIcons({ nodes: [btn] });
-    }
-
-    function handleAuthButtonClick() {
-      if (currentAuth) {
-        saveStoredAuth(null);
-        showToast('ออกจากระบบเรียบร้อยแล้ว (โหมดดูรายงาน)', 'success');
-      } else {
-        openLoginModal();
-      }
-    }
-
-    function requireAuth(callback) {
-      if (currentAuth && currentAuth.username && currentAuth.password) {
-        callback();
-        return true;
-      }
-      pendingAfterLoginAction = callback;
-      openLoginModal();
-      return false;
-    }
-
-    function openLoginModal() {
-      const modal = document.getElementById('login-modal');
-      const errEl = document.getElementById('login-error-msg');
-      const uInput = document.getElementById('login-username-input');
-      const pInput = document.getElementById('login-password-input');
-      if (errEl) {
-        errEl.textContent = '';
-        errEl.classList.add('hidden');
-      }
-      if (pInput) pInput.value = '';
-      if (modal) modal.classList.remove('hidden');
-      if (uInput) setTimeout(() => uInput.focus(), 50);
-      if (window.lucide) lucide.createIcons({ nodes: [modal] });
-    }
-
-    function closeLoginModal() {
-      const modal = document.getElementById('login-modal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    async function submitLoginForm(event) {
-      event.preventDefault();
-      const gasUrl = getAppsScriptUrl();
-      if (!gasUrl) {
-        showToast('กรุณาตั้งค่า Web App URL ก่อนเข้าสู่ระบบ', 'warning');
-        return;
-      }
-
-      const username = (document.getElementById('login-username-input')?.value || '').trim();
-      const password = (document.getElementById('login-password-input')?.value || '').trim();
-      const errEl = document.getElementById('login-error-msg');
-      const btn = document.getElementById('login-submit-btn');
-      const origHtml = btn ? btn.innerHTML : '';
-
-      if (errEl) errEl.classList.add('hidden');
-      if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin-fast"></i><span>กำลังตรวจสอบ...</span>`;
-        if (window.lucide) lucide.createIcons({ nodes: [btn] });
-      }
-
-      try {
-        const response = await fetch(gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            operation: 'login',
-            auth: { username, password }
-          }),
-          redirect: 'follow'
-        });
-
-        const text = await response.text();
-        const result = JSON.parse(text);
-        if (!result || result.status !== 'success') {
-          throw new Error((result && result.message) || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-        }
-
-        saveStoredAuth({
-          username: result.user.username,
-          password: password,
-          displayName: result.user.displayName || result.user.username
-        });
-
-        closeLoginModal();
-        showToast(`ยินดีต้อนรับคุณ ${result.user.displayName}`, 'success');
-
-        if (typeof pendingAfterLoginAction === 'function') {
-          const cb = pendingAfterLoginAction;
-          pendingAfterLoginAction = null;
-          cb();
-        }
-      } catch (err) {
-        if (errEl) {
-          errEl.textContent = err && err.message ? err.message : 'ไม่สามารถเข้าสู่ระบบได้ กรุณาลองใหม่';
-          errEl.classList.remove('hidden');
-        }
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = origHtml;
-          if (window.lucide) lucide.createIcons({ nodes: [btn] });
-        }
-      }
-    }
 
     function readUrlFromHash() {
       try {
@@ -1187,7 +975,7 @@
     }
 
     function getAppsScriptUrl() {
-      return (readStoredGasUrl() || DEFAULT_APPS_SCRIPT_URL || '').trim();
+      return (DEFAULT_APPS_SCRIPT_URL || readStoredGasUrl() || '').trim();
     }
 
     function updateGasStatusUI() {
@@ -1424,7 +1212,6 @@
     }
 
     function openEntryModal(editRecord = null) {
-      if (!requireAuth(() => openEntryModal(editRecord))) return;
       const modal = document.getElementById('entry-modal');
       const titleEl = document.getElementById('entry-modal-title');
       const subEl = document.getElementById('entry-modal-subtitle');
@@ -1727,7 +1514,6 @@
     }
 
     function openSpeciesManagerModal() {
-      if (!requireAuth(() => openSpeciesManagerModal())) return;
       const modal = document.getElementById('species-manager-modal');
       if (!modal) return;
       renderSpeciesManagerList();
@@ -1797,51 +1583,8 @@
         return false;
       }
 
-      try {
-        const authPayload = currentAuth ? { username: currentAuth.username, password: currentAuth.password } : {};
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000);
-        const response = await fetch(gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ ...payload, auth: authPayload }),
-          redirect: 'follow',
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        if (response && response.ok) {
-          const text = await response.text();
-          if (text && text.trim()) {
-            try {
-              const result = JSON.parse(text);
-              if (result && result.status === 'error') {
-                throw new Error(result.message || 'Apps Script แจ้งข้อผิดพลาด');
-              }
-            } catch (parseErr) {
-              if (parseErr && parseErr.message && parseErr.message.includes('Apps Script')) {
-                throw parseErr;
-              }
-            }
-          }
-          return true;
-        }
-        if (response && response.type === 'opaque') {
-          return true;
-        }
-        throw new Error('ไม่ได้รับการตอบกลับจาก Web App');
-      } catch (err) {
-        if (err && err.message && err.message.includes('Apps Script')) {
-          throw err;
-        }
-        await fetch(gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        return true;
-      }
+      await authPost(payload);
+      return true;
     }
 
     let pendingSpeciesAction = null;
@@ -1992,7 +1735,6 @@
     let pendingDeleteRecord = null;
 
     function openDeleteModal(rowIndex) {
-      if (!requireAuth(() => openDeleteModal(rowIndex))) return;
       const target = rawRecords.find(r => r.rowIndex === rowIndex);
       if (!target) {
         showToast('ไม่พบข้อมูลรายการที่ต้องการลบ', 'warning');
@@ -2035,17 +1777,7 @@
       if (window.lucide) lucide.createIcons({ nodes: [btn] });
 
       try {
-        const authPayload = currentAuth ? { username: currentAuth.username, password: currentAuth.password } : {};
-        await fetch(gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            operation: 'delete',
-            rowIndex: target.rowIndex,
-            auth: authPayload
-          })
-        });
+        await authPost({ operation: 'delete', rowIndex: target.rowIndex });
 
         rawRecords = rawRecords
           .filter(r => r.rowIndex !== target.rowIndex)
@@ -2059,7 +1791,7 @@
         setTimeout(() => fetchSheetData(false), 1500);
       } catch (err) {
         console.error('Delete entry error:', err);
-        showToast('เกิดข้อผิดพลาดในการลบข้อมูล กรุณาตรวจสอบลิงก์ Apps Script', 'warning');
+        showToast(`ลบไม่สำเร็จ: ${err.message}`, 'warning');
       } finally {
         btn.disabled = false;
         btn.innerHTML = origHtml;
@@ -2248,8 +1980,7 @@
           qty: singleQty,
           unit: document.getElementById('entry-unit').value.trim() || 'ต้น',
           year: commonYear,
-          note: noteVal,
-          auth: currentAuth ? { username: currentAuth.username, password: currentAuth.password } : {}
+          note: noteVal
         };
         itemsToValidate = [{ species: singleSpecies, qty: singleQty, category: commonCategory }];
       } else {
@@ -2280,8 +2011,7 @@
           location: commonLocation,
           year: commonYear,
           note: noteVal,
-          items: validBatchItems,
-          auth: currentAuth ? { username: currentAuth.username, password: currentAuth.password } : {}
+          items: validBatchItems
         };
         itemsToValidate = validBatchItems;
       }
@@ -2437,59 +2167,11 @@
       }
 
       try {
-        let savedViaStandardFetch = false;
-        try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 20000);
-          const response = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload),
-            redirect: 'follow',
-            signal: controller.signal
-          });
-          clearTimeout(timeoutId);
-
-          if (response && response.ok) {
-            const text = await response.text();
-            if (text && text.trim()) {
-              try {
-                const result = JSON.parse(text);
-                if (result && result.status === 'error') {
-                  throw new Error(result.message || 'Apps Script แจ้งข้อผิดพลาดในการบันทึก');
-                }
-              } catch (parseErr) {
-                if (parseErr && parseErr.message && parseErr.message.includes('Apps Script')) {
-                  throw parseErr;
-                }
-              }
-            }
-            savedViaStandardFetch = true;
-          } else if (response && response.type === 'opaque') {
-            savedViaStandardFetch = true;
-          }
-        } catch (standardFetchErr) {
-          if (standardFetchErr && standardFetchErr.message && standardFetchErr.message.includes('Apps Script')) {
-            throw standardFetchErr;
-          }
-          await fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-          });
-          savedViaStandardFetch = true;
-        }
-
-        if (!savedViaStandardFetch) {
-          throw new Error('ไม่ได้รับการตอบกลับจาก Web App');
-        }
+        await authPost(payload);
 
         if (isEdit) {
-          const recName = currentAuth ? currentAuth.displayName : '';
-          rawRecords = rawRecords.map(r => r.rowIndex === editRowIndex ? { ...payload, rowIndex: editRowIndex, recorder: recName } : r);
+          rawRecords = rawRecords.map(r => r.rowIndex === editRowIndex ? { ...payload, rowIndex: editRowIndex } : r);
         } else {
-          const recName = currentAuth ? currentAuth.displayName : '';
           let maxRow = rawRecords.reduce((m, r) => Math.max(m, r.rowIndex || 1), 1);
           for (const item of validBatchItems) {
             maxRow += 1;
@@ -2503,8 +2185,7 @@
               qty: item.qty,
               unit: item.unit,
               year: commonYear,
-              note: noteVal,
-              recorder: recName
+              note: noteVal
             });
           }
         }
@@ -2665,7 +2346,6 @@
       const idxUnit = cols.findIndex(c => c.includes('หน่วย'));
       const idxNote = cols.findIndex(c => c.includes('หมายเหตุ'));
       const idxYear = cols.findIndex(c => c.includes('ปี'));
-      const idxRecorder = cols.findIndex(c => c.includes('ผู้บันทึก'));
 
       const getVal = (row, idx, fallbackIdx) => {
         const i = idx >= 0 ? idx : fallbackIdx;
@@ -2718,8 +2398,7 @@
           qty,
           unit: getVal(row, idxUnit, 6) || 'ต้น',
           year: yearStr || 'ไม่ระบุปี',
-          note: noteStr,
-          recorder: idxRecorder >= 0 ? getVal(row, idxRecorder, 9) : getVal(row, 9, 9)
+          note: noteStr
         });
       });
 
@@ -3495,7 +3174,8 @@
       }), { propagated: 0, transfer: 0, planted: 0, distributed: 0, remaining: 0 });
 
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">ไม่พบรายการบันทึกตามเงื่อนไขที่เลือก</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่พบรายการบันทึกตามเงื่อนไขที่เลือก</td></tr>`;
+        tfoot.innerHTML = '';
         return;
       }
 
@@ -4055,7 +3735,6 @@
             <td class="py-2.5 px-3 text-slate-700">${r.location}</td>
             <td class="py-2.5 px-3 text-right font-prompt font-semibold text-slate-800">${fmt(r.qty)} <span class="text-xs font-normal text-slate-400">${r.unit}</span></td>
             <td class="py-2.5 px-3 text-xs text-slate-600 max-w-[200px] truncate" title="${(r.note || '').replace(/"/g, '&quot;')}">${r.note || '—'}</td>
-            <td class="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">${r.recorder || '—'}</td>
             <td class="py-2.5 px-4 text-center whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
                 <button type="button"
@@ -4137,13 +3816,120 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      loadStoredAuth();
       updateGasStatusUI();
       renderAllDropdowns();
       applyFiltersAndRender();
       fetchRefSpeciesData();
       fetchSheetData(false);
     });
+
+    // ===== ระบบรหัสผ่าน (ตรวจที่ Apps Script) =====
+    const AUTH_IDLE_MS = 15 * 60 * 1000;
+    let authPassword = '';
+    let authTimer = null;
+    let authPending = null;
+
+    async function postToGas(payload) {
+      let result;
+      try {
+        const response = await fetch(getAppsScriptUrl(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        result = await response.json();
+      } catch (e) {
+        throw new Error('ไม่ได้รับคำตอบจาก Apps Script กรุณาตรวจสอบใน Sheet ก่อนทำรายการซ้ำ');
+      }
+      if (result.status !== 'success') {
+        const error = new Error(result.message || 'Apps Script แจ้งข้อผิดพลาด');
+        error.code = result.code;
+        throw error;
+      }
+      return result;
+    }
+
+    function lockSystem() {
+      authPassword = '';
+      clearTimeout(authTimer);
+      document.getElementById('auth-lock-btn').hidden = true;
+    }
+
+    function keepUnlocked(password) {
+      authPassword = password;
+      clearTimeout(authTimer);
+      authTimer = setTimeout(lockSystem, AUTH_IDLE_MS);
+      document.getElementById('auth-lock-btn').hidden = false;
+    }
+
+    async function authPost(payload) {
+      if (!(await requireAuth())) throw new Error('ยกเลิกการใส่รหัสผ่าน');
+      try {
+        const result = await postToGas({ ...payload, password: authPassword });
+        keepUnlocked(authPassword);
+        return result;
+      } catch (err) {
+        if (err.code === 'auth') lockSystem();
+        throw err;
+      }
+    }
+
+    function requireAuth() {
+      if (authPassword) return Promise.resolve(true);
+      if (authPending) return authPending;
+      authPending = new Promise(resolve => {
+        const box = document.createElement('div');
+        box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.6)';
+        box.innerHTML = `
+          <form class="w-full max-w-xs bg-white text-slate-800 rounded-2xl shadow-xl p-5 space-y-3">
+            <h3 class="font-prompt font-semibold text-base">🔒 ใส่รหัสผ่านเจ้าหน้าที่</h3>
+            <input type="password" required autocomplete="current-password" aria-label="รหัสผ่าน" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            <p role="alert" class="text-xs text-rose-600 min-h-[1rem]"></p>
+            <div class="flex justify-end gap-2 text-sm">
+              <button type="button" class="px-4 py-2 rounded-xl border border-slate-300">ยกเลิก</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 text-white">ยืนยัน</button>
+            </div>
+          </form>`;
+        document.body.appendChild(box);
+        const input = box.querySelector('input');
+        const msg = box.querySelector('p');
+        const ok = box.querySelector('[type=submit]');
+        let closed = false;
+        const done = value => {
+          closed = true;
+          box.remove();
+          authPending = null;
+          resolve(value);
+        };
+        box.querySelector('[type=button]').onclick = () => done(false);
+        box.querySelector('form').onsubmit = async event => {
+          event.preventDefault();
+          ok.disabled = true;
+          msg.textContent = 'กำลังตรวจสอบ...';
+          try {
+            await postToGas({ operation: 'verify_password', password: input.value });
+            if (closed) return;
+            keepUnlocked(input.value);
+            done(true);
+          } catch (err) {
+            msg.textContent = err.message;
+            ok.disabled = false;
+            input.select();
+          }
+        };
+        input.focus();
+      });
+      return authPending;
+    }
+
+    // ถามรหัสก่อนเปิดหน้าต่างเพิ่ม แก้ไข ลบ และจัดการชนิดไม้
+    function guard(fn) {
+      return async (...args) => { if (await requireAuth()) fn(...args); };
+    }
+    openEntryModal = guard(openEntryModal);
+    openDeleteModal = guard(openDeleteModal);
+    openSpeciesManagerModal = guard(openSpeciesManagerModal);
   </script>
+<button id="auth-lock-btn" type="button" hidden onclick="lockSystem()" style="position:fixed;left:16px;bottom:16px;z-index:40" class="px-3 py-2 rounded-full bg-slate-800 text-white text-xs shadow-lg">🔓 ออกจากระบบ</button>
 </body>
 </html>
